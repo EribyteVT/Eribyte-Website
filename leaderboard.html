@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leaderboard - Eribyte!</title>
+    <link rel="stylesheet" href="index.css" />
+    <script src="leaderboard.js" defer></script>
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  </head>
+  <body>
+    <main class="leaderboard">
+      <a href="index.html" class="leaderboardBack">&larr; Back to home</a>
+      <h1 class="leaderboardTitle">Leaderboard</h1>
+      <p id="leaderboardStatus" class="leaderboardStatus" role="status">
+        Loading...
+      </p>
+      <table id="leaderboardTable" class="leaderboardTable" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Name</th>
+            <th scope="col">Bytes</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+
+      <section class="leaderboardSearch">
+        <h2><label for="searchInput">Find a user</label></h2>
+        <form id="searchForm" class="searchForm">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Twitch username"
+            maxlength="25"
+            pattern=" *[A-Za-z0-9_][A-Za-z0-9_ ]*"
+            title="Letters, numbers, underscores and spaces only"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+          <button id="searchButton" type="submit">Search</button>
+        </form>
+        <p id="searchStatus" class="leaderboardStatus" role="status"></p>
+        <table id="searchTable" class="leaderboardTable" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Bytes</th>
+            </tr>
+          </thead>
+          <tbody id="searchBody"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      <p>made by <a href="https://www.twitch.tv/eribytevt">@EribyteVT</a></p>
+    </footer>
+  </body>
+</html>
