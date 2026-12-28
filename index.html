@@ -149,49 +149,57 @@
               aria-label="Drawing canvas"
             ></canvas>
             <span id="drawingCursor" class="drawingCursor" hidden></span>
-          </div>
-
-          <div class="drawingPanel">
-            <div
-              id="drawingWheel"
-              class="drawingWheel"
-              role="slider"
-              tabindex="0"
-              aria-label="Color wheel, left and right change hue, up and down change saturation"
-              aria-valuemin="0"
-              aria-valuemax="359"
-            >
-              <span id="drawingWheelThumb" class="drawingWheelThumb"></span>
+            <div id="drawingTextBox" class="drawingTextBox" hidden>
+              <textarea
+                id="drawingText"
+                class="drawingText"
+                aria-label="Text to add to the drawing"
+                placeholder="Type here"
+                maxlength="300"
+                wrap="off"
+                autocomplete="off"
+                spellcheck="false"
+              ></textarea>
             </div>
-            <div class="drawingOptions">
-              <label class="drawingSlider">
-                Light
-                <input
-                  id="drawingBrightness"
-                  class="drawingBrightness"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value="100"
-                />
-              </label>
-              <label class="drawingSlider">
-                Size
-                <input id="drawingSize" type="range" min="2" max="60" value="10" />
-                <span class="drawingSizePreview">
-                  <span id="drawingSizeDot" class="drawingSizeDot"></span>
-                </span>
-              </label>
-              <div
-                id="drawingRecent"
-                class="drawingRecent"
-                role="group"
-                aria-label="Recent colors"
-              ></div>
+            <div id="drawingTextHandles" class="drawingTextHandles" hidden>
+              <button
+                id="drawingTextMove"
+                type="button"
+                aria-label="Move text, drag or use the arrow keys"
+                title="Drag to move"
+              >
+                <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
+              </button>
+              <button
+                id="drawingTextRotate"
+                type="button"
+                aria-label="Rotate text, drag or use the arrow keys"
+                title="Drag to rotate"
+              >
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+              </button>
             </div>
           </div>
 
           <div class="drawingActions">
+            <button
+              id="drawingPen"
+              type="button"
+              aria-label="Pen"
+              aria-pressed="true"
+              title="Pen"
+            >
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            </button>
+            <button
+              id="drawingTextButton"
+              type="button"
+              aria-label="Text"
+              aria-pressed="false"
+              title="Text"
+            >
+              <i class="fa-solid fa-font" aria-hidden="true"></i>
+            </button>
             <button
               id="drawingBucket"
               type="button"
@@ -233,6 +241,46 @@
               <i class="fa-solid fa-download" aria-hidden="true"></i>
             </button>
             <button id="drawingSend" type="button" class="drawingSend">Send</button>
+          </div>
+
+          <div class="drawingPanel">
+            <div
+              id="drawingWheel"
+              class="drawingWheel"
+              role="slider"
+              tabindex="0"
+              aria-label="Color wheel, left and right change hue, up and down change saturation"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            >
+              <span id="drawingWheelThumb" class="drawingWheelThumb"></span>
+            </div>
+            <div class="drawingOptions">
+              <label class="drawingSlider">
+                Light
+                <input
+                  id="drawingBrightness"
+                  class="drawingBrightness"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                />
+              </label>
+              <label class="drawingSlider">
+                Size
+                <input id="drawingSize" type="range" min="2" max="60" value="10" />
+                <span class="drawingSizePreview">
+                  <span id="drawingSizeDot" class="drawingSizeDot"></span>
+                </span>
+              </label>
+              <div
+                id="drawingRecent"
+                class="drawingRecent"
+                role="group"
+                aria-label="Recent colors"
+              ></div>
+            </div>
           </div>
 
           <p id="drawingStatus" class="drawingStatus" role="status"></p>

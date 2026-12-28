@@ -9,6 +9,9 @@
   const MAX_RECENT = 10;
   const RECENT_KEY = "drawingRecentColors";
   const DRAFT_KEY = "drawingDraft";
+  const TEXT_LINE_HEIGHT = 1.2;
+  const TEXT_MARGIN = 8;
+  const TEXT_SNAP = 4; // Degrees from a multiple of 45 that still count as it
 
   const canvas = document.getElementById("drawingCanvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -19,6 +22,13 @@
   const recentEle = document.getElementById("drawingRecent");
   const sizeInput = document.getElementById("drawingSize");
   const sizeDot = document.getElementById("drawingSizeDot");
+  const textInput = document.getElementById("drawingText");
+  const textBox = document.getElementById("drawingTextBox");
+  const textHandles = document.getElementById("drawingTextHandles");
+  const textMoveHandle = document.getElementById("drawingTextMove");
+  const textRotateHandle = document.getElementById("drawingTextRotate");
+  const penButton = document.getElementById("drawingPen");
+  const textButton = document.getElementById("drawingTextButton");
   const bucketButton = document.getElementById("drawingBucket");
   const eraserButton = document.getElementById("drawingEraser");
   const undoButton = document.getElementById("drawingUndo");
@@ -40,10 +50,15 @@
   let brightness = 1;
   let recentColors = loadRecentColors();
 
-  let tool = "brush"; // "brush", "bucket" or "eraser"
+  let tool = "brush"; // "brush", "text", "bucket" or "eraser"
   let locked = false; // While sending, or loading the draft
   let stroke = null;
   let strokePointer = null;
+  let textAnchor = null; // Where the first line of the text being typed starts
+  let textAngle = 0; // In degrees
+  let textDrag = null; // While moving or rotating the text
+  let textHandlesAbove = false;
+  let typedText = ""; // Before any line breaks added by making it bigger
 
   function loadRecentColors() {
     try {
@@ -194,6 +209,271 @@
     }
   }
 
+  // Text needs to be bigger than a brush to be readable.
+  function textSize() {
+    return Number(sizeInput.value) * 2 + 12;
+  }
+
+  function textFont(size) {
+    return `bold ${size}px monospace`;
+  }
+
+  function drawText(step) {
+    ctx.font = textFont(step.size);
+    ctx.fillStyle = step.color;
+    ctx.textBaseline = "alphabetic";
+    const lineHeight = step.size * TEXT_LINE_HEIGHT;
+    // Puts the letters where the browser had them in the text box.
+    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } =
+      ctx.measureText("A");
+    const baseline = (lineHeight - ascent - descent) / 2 + ascent;
+    ctx.save();
+    ctx.translate(step.x, step.y);
+    ctx.rotate((step.angle * Math.PI) / 180);
+    step.text.split("\n").forEach((line, i) => {
+      ctx.fillText(
+        line,
+        -step.width / 2,
+        -step.height / 2 + i * lineHeight + baseline
+      );
+    });
+    ctx.restore();
+  }
+
+  function isTyping() {
+    return textAnchor !== null && textInput.value.trim() !== "";
+  }
+
+  // Adds line breaks so the text being typed fits on the canvas.
+  function wrapText() {
+    ctx.font = textFont(textSize());
+    const maxWidth = canvas.width - TEXT_MARGIN * 2;
+    let start = 0;
+    while (start < textInput.value.length) {
+      const line = textInput.value.slice(start).split("\n", 1)[0];
+      if (ctx.measureText(line).width <= maxWidth) {
+        start += line.length + 1;
+        continue;
+      }
+      let fits = line.length - 1;
+      while (fits > 1 && ctx.measureText(line.slice(0, fits)).width > maxWidth) {
+        fits--;
+      }
+      const space = line.lastIndexOf(" ", fits);
+      const breakAt = start + (space > 0 ? space : fits);
+      textInput.setRangeText(
+        "\n",
+        breakAt,
+        space > 0 ? breakAt + 1 : breakAt,
+        "preserve"
+      );
+      start = breakAt + 1;
+    }
+  }
+
+  // How far the middle of the text is from its anchor.
+  function textOffset(width, height, size) {
+    const angle = (textAngle * Math.PI) / 180;
+    const x = width / 2;
+    const y = (height - size * TEXT_LINE_HEIGHT) / 2;
+    return {
+      x: x * Math.cos(angle) - y * Math.sin(angle),
+      y: x * Math.sin(angle) + y * Math.cos(angle),
+    };
+  }
+
+  // Keeps the text on the canvas, or covering it if it's too big to fit.
+  function clampText(center, length, canvasLength) {
+    const a = TEXT_MARGIN + length / 2;
+    const b = canvasLength - a;
+    return Math.min(Math.max(center, Math.min(a, b)), Math.max(a, b));
+  }
+
+  // Keeps the text box over the spot where the text will be drawn.
+  // The returned x and y are the middle of the text.
+  function layoutText() {
+    if (!textAnchor) {
+      return null;
+    }
+    const size = textSize();
+    ctx.font = textFont(size);
+    const lines = (textInput.value || textInput.placeholder).split("\n");
+    const width = Math.max(
+      ...lines.map((line) => ctx.measureText(line).width)
+    );
+    const height = lines.length * size * TEXT_LINE_HEIGHT;
+
+    // The space it takes up once rotated.
+    const angle = (textAngle * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const outerWidth = width * cos + height * sin;
+    const outerHeight = width * sin + height * cos;
+
+    const offset = textOffset(width, height, size);
+    const x = clampText(textAnchor.x + offset.x, outerWidth, canvas.width);
+    const y = clampText(textAnchor.y + offset.y, outerHeight, canvas.height);
+
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width / canvas.width;
+    textInput.style.font = textFont(size);
+    textInput.style.lineHeight = size * TEXT_LINE_HEIGHT + "px";
+    textInput.style.color = color;
+    textInput.style.width = width + 4 + "px"; // Room for the caret
+    textInput.style.height = height + "px";
+    textInput.style.transform = `scale(${scale})`;
+    textBox.style.width = width * scale + "px";
+    textBox.style.height = height * scale + "px";
+    textBox.style.left = x * scale + "px";
+    textBox.style.top = y * scale + "px";
+    textBox.style.transform = `translate(-50%, -50%) rotate(${textAngle}deg)`;
+
+    // The handles go below the text, or above it if there's no room.
+    const gap = 12;
+    const halfWidth = textHandles.offsetWidth / 2 + gap;
+    const halfHeight = textHandles.offsetHeight / 2 + gap;
+    const distance = (outerHeight / 2) * scale + halfHeight;
+    if (!textDrag) {
+      textHandlesAbove =
+        y * scale + distance + halfHeight > rect.height &&
+        y * scale - distance - halfHeight >= 0;
+    }
+    const handlesY = y * scale + (textHandlesAbove ? -distance : distance);
+    textHandles.style.left =
+      Math.min(Math.max(x * scale, halfWidth), rect.width - halfWidth) + "px";
+    textHandles.style.top =
+      Math.min(Math.max(handlesY, halfHeight), rect.height - halfHeight) + "px";
+    return { x, y, width, height, size, angle: textAngle };
+  }
+
+  // Puts the middle of the text somewhere, at an angle.
+  function transformText(x, y, angle) {
+    const { width, height, size } = layoutText();
+    textAngle = angle;
+    const offset = textOffset(width, height, size);
+    textAnchor = { x: x - offset.x, y: y - offset.y };
+    // The text may have been kept on the canvas, so follow where it ended up.
+    const placed = layoutText();
+    textAnchor = { x: placed.x - offset.x, y: placed.y - offset.y };
+  }
+
+  function startTextDrag(event) {
+    if (locked || !textAnchor || textDrag || event.button !== 0) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    textDrag = {
+      pointerId: event.pointerId,
+      rotating: event.currentTarget === textRotateHandle,
+      from: canvasPoint(event),
+      text: layoutText(),
+    };
+  }
+
+  function continueTextDrag(event) {
+    if (!textDrag || event.pointerId !== textDrag.pointerId) {
+      return;
+    }
+    const { rotating, from, text } = textDrag;
+    const to = canvasPoint(event);
+    if (!rotating) {
+      transformText(
+        text.x + to.x - from.x,
+        text.y + to.y - from.y,
+        text.angle
+      );
+      return;
+    }
+    const turned =
+      Math.atan2(to.y - text.y, to.x - text.x) -
+      Math.atan2(from.y - text.y, from.x - text.x);
+    let angle = text.angle + (turned * 180) / Math.PI;
+    const snapped = Math.round(angle / 45) * 45;
+    if (Math.abs(angle - snapped) <= TEXT_SNAP) {
+      angle = snapped;
+    }
+    transformText(text.x, text.y, angle);
+  }
+
+  function endTextDrag(event) {
+    if (textDrag && event.pointerId === textDrag.pointerId) {
+      textDrag = null;
+      layoutText();
+    }
+  }
+
+  function transformTextFromKey(event) {
+    const moves = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const move = moves[event.key];
+    if (!move || !textAnchor || textDrag) {
+      return;
+    }
+    event.preventDefault();
+    const { x, y, angle } = layoutText();
+    if (event.currentTarget === textRotateHandle) {
+      transformText(x, y, angle + (move[0] + move[1]) * 5);
+    } else {
+      transformText(x + move[0] * 10, y + move[1] * 10, angle);
+    }
+  }
+
+  function placeText(event) {
+    if (locked || tool !== "text") {
+      return;
+    }
+    // Clicking away from the text finishes it.
+    if (isTyping()) {
+      commitText();
+      return;
+    }
+    textAnchor = canvasPoint(event);
+    textAngle = 0;
+    textInput.value = "";
+    typedText = "";
+    textBox.hidden = false;
+    textHandles.hidden = false;
+    statusEle.textContent = "Click outside the text when you're done.";
+    updateControls();
+    textInput.focus();
+  }
+
+  function typeText(event) {
+    // Changing the text would interrupt keyboards that are still composing it.
+    if (!event.isComposing) {
+      wrapText();
+    }
+    typedText = textInput.value;
+    updateControls();
+  }
+
+  // Makes the text being typed part of the drawing.
+  function commitText() {
+    if (!textAnchor) {
+      return;
+    }
+    if (isTyping()) {
+      wrapText();
+      const step = { text: textInput.value, color, ...layoutText() };
+      drawText(step);
+      steps.push(step);
+      undone = [];
+      storeDraft();
+      saveRecentColor(color);
+    }
+    textAnchor = null;
+    textDrag = null;
+    textBox.hidden = true;
+    textHandles.hidden = true;
+    textInput.value = "";
+    statusEle.textContent = "";
+    updateControls();
+  }
+
   function redraw() {
     fillPaper();
     if (draft && !steps.includes(CLEAR)) {
@@ -202,6 +482,8 @@
     for (const step of steps.slice(steps.lastIndexOf(CLEAR) + 1)) {
       if (step.spans) {
         drawFill(step);
+      } else if (step.text) {
+        drawText(step);
       } else {
         step.points.forEach((_, i) => drawSegment(step, i));
       }
@@ -268,6 +550,8 @@
       "--brightest",
       hsvToHex(hue, saturation, 1)
     );
+    penButton.setAttribute("aria-pressed", tool === "brush");
+    textButton.setAttribute("aria-pressed", tool === "text");
     bucketButton.setAttribute("aria-pressed", tool === "bucket");
     eraserButton.setAttribute("aria-pressed", tool === "eraser");
 
@@ -278,6 +562,20 @@
     sizeDot.style.height = dotSize;
     sizeDot.style.backgroundColor = tool === "eraser" ? PAPER : color;
 
+    // Text shows a letter instead, as big as there's room for.
+    const isText = tool === "text";
+    sizeDot.classList.toggle("letter", isText);
+    sizeDot.textContent = isText ? "A" : "";
+    if (isText) {
+      sizeDot.style.width = "auto";
+      sizeDot.style.height = "auto";
+      sizeDot.style.backgroundColor = "transparent";
+      sizeDot.style.color = color;
+      sizeDot.style.fontSize = `min(${textSize() * scale}px, 3.25rem)`;
+    }
+    canvas.style.cursor = isText ? "text" : "";
+    layoutText();
+
     // The bucket has no size, so it only shows its color.
     const cursorSize = tool === "bucket" ? "12px" : dotSize;
     cursor.style.width = cursorSize;
@@ -285,11 +583,12 @@
     cursor.style.backgroundColor = sizeDot.style.backgroundColor;
 
     const busy = locked || stroke !== null;
-    undoButton.disabled = busy || steps.length === 0;
-    redoButton.disabled = busy || undone.length === 0;
-    clearButton.disabled = busy || isBlank();
-    saveButton.disabled = busy || isBlank();
-    sendButton.disabled = busy || isBlank();
+    const blank = isBlank() && !isTyping();
+    undoButton.disabled = busy || (steps.length === 0 && !isTyping());
+    redoButton.disabled = busy || undone.length === 0 || isTyping();
+    clearButton.disabled = busy || blank;
+    saveButton.disabled = busy || blank;
+    sendButton.disabled = busy || blank;
   }
 
   function pickColor(h, s, v) {
@@ -350,8 +649,11 @@
     );
   }
 
-  function toggleTool(newTool) {
-    tool = tool === newTool ? "brush" : newTool;
+  function pickTool(newTool) {
+    if (newTool !== "text") {
+      commitText();
+    }
+    tool = newTool;
     updateControls();
   }
 
@@ -394,14 +696,15 @@
 
   function moveCursor(event) {
     // Fingers can't hover, and would cover it anyway.
-    cursor.hidden = event.pointerType === "touch";
+    cursor.hidden = event.pointerType === "touch" || tool === "text";
     const point = canvasPoint(event);
     cursor.style.left = (point.x / canvas.width) * 100 + "%";
     cursor.style.top = (point.y / canvas.height) * 100 + "%";
   }
 
   function startStroke(event) {
-    if (locked || stroke || event.button !== 0) {
+    // Text is placed on click instead, so phones open their keyboard.
+    if (locked || stroke || event.button !== 0 || tool === "text") {
       return;
     }
     if (tool === "bucket") {
@@ -453,10 +756,12 @@
   }
 
   function undo() {
+    commitText();
     moveStep(steps, undone);
   }
 
   function redo() {
+    commitText();
     moveStep(undone, steps);
   }
 
@@ -486,6 +791,7 @@
 
   // Clearing is a step too, so an accidental clear can be undone.
   function clearDrawing() {
+    commitText();
     steps.push(CLEAR);
     undone = [];
     redraw();
@@ -499,6 +805,7 @@
 
   // Downloads the drawing to the visitor's own device.
   async function saveDrawing() {
+    commitText();
     const url = URL.createObjectURL(await getImage());
     const link = document.createElement("a");
     link.href = url;
@@ -507,6 +814,7 @@
   }
 
   async function sendDrawing() {
+    commitText();
     locked = true;
     updateControls();
     statusEle.textContent = "Sending...";
@@ -560,9 +868,17 @@
   brightnessInput.addEventListener("input", () =>
     pickColor(hue, saturation, brightnessInput.value / 100)
   );
-  sizeInput.addEventListener("input", updateControls);
-  bucketButton.addEventListener("click", () => toggleTool("bucket"));
-  eraserButton.addEventListener("click", () => toggleTool("eraser"));
+  sizeInput.addEventListener("input", () => {
+    if (textAnchor) {
+      textInput.value = typedText;
+      wrapText();
+    }
+    updateControls();
+  });
+  penButton.addEventListener("click", () => pickTool("brush"));
+  textButton.addEventListener("click", () => pickTool("text"));
+  bucketButton.addEventListener("click", () => pickTool("bucket"));
+  eraserButton.addEventListener("click", () => pickTool("eraser"));
   undoButton.addEventListener("click", undo);
   redoButton.addEventListener("click", redo);
   clearButton.addEventListener("click", clearDrawing);
@@ -578,6 +894,26 @@
   canvas.addEventListener("pointermove", continueStroke);
   canvas.addEventListener("pointerup", endStroke);
   canvas.addEventListener("pointercancel", endStroke);
+  canvas.addEventListener("click", placeText);
+  textInput.addEventListener("input", typeText);
+  textInput.addEventListener("compositionend", typeText);
+  for (const handle of [textMoveHandle, textRotateHandle]) {
+    // Keeps the text focused, so phones don't close their keyboard.
+    handle.addEventListener("mousedown", (event) => event.preventDefault());
+    handle.addEventListener("pointerdown", startTextDrag);
+    handle.addEventListener("pointermove", continueTextDrag);
+    handle.addEventListener("pointerup", endTextDrag);
+    handle.addEventListener("pointercancel", endTextDrag);
+    handle.addEventListener("keydown", transformTextFromKey);
+  }
+  for (const element of [textBox, textHandles]) {
+    element.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        commitText();
+      }
+    });
+  }
+  window.addEventListener("pagehide", commitText);
   document.addEventListener("keydown", handleShortcut);
   window.addEventListener("resize", updateControls);
 

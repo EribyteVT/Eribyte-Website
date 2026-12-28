@@ -751,6 +751,7 @@ footer a:visited {
 .drawingFrame {
   position: relative;
   overflow: hidden;
+  overflow: clip; /* Typing near the edge can't scroll the canvas away */
 }
 
 /* The two rings keep it visible on any color */
@@ -762,6 +763,67 @@ footer a:visited {
     0 0 0 2px white;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.drawingTextBox {
+  position: absolute;
+}
+
+/* Laid out in canvas pixels, then scaled to match the canvas on screen */
+.drawingText {
+  box-sizing: content-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  outline: 2px dashed #2f7bff;
+  outline-offset: 4px;
+  overflow: hidden;
+  resize: none;
+  tab-size: 1;
+  white-space: pre;
+  transform-origin: 0 0;
+}
+
+.drawingText::placeholder {
+  color: inherit;
+  opacity: 0.5;
+}
+
+.drawingTextHandles {
+  position: absolute;
+  display: flex;
+  gap: 0.5rem;
+  transform: translate(-50%, -50%);
+}
+
+.drawingTextHandles[hidden] {
+  display: none;
+}
+
+.drawingTextHandles button {
+  box-sizing: border-box;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background-color: #dddddd;
+  color: black;
+  border: 3px solid var(--border-color);
+  border-radius: 50%;
+  font-size: 1.125rem;
+  cursor: grab;
+  touch-action: none; /* Drag instead of scrolling on touch screens */
+}
+
+.drawingTextHandles button:hover {
+  background-color: white;
+}
+
+.drawingTextHandles button:active {
+  cursor: grabbing;
 }
 
 .drawingCanvas {
@@ -902,6 +964,12 @@ span.drawingSwatch {
   box-shadow: 0 0 0 1px black;
 }
 
+.drawingSizeDot.letter {
+  box-shadow: none;
+  font-weight: bold;
+  line-height: 1;
+}
+
 .drawingActions {
   display: flex;
   flex-wrap: wrap;
@@ -942,6 +1010,7 @@ span.drawingSwatch {
   outline-offset: 2px;
 }
 
+.drawingTextHandles button:focus-visible,
 .drawingPanel button:focus-visible,
 .drawingPanel input:focus-visible,
 .drawingWheel:focus-visible {
