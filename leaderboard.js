@@ -26,6 +26,9 @@ function createLeaderboardRow(entry, rank) {
   link.target = "_blank";
   link.rel = "noopener";
   link.textContent = entry.displayName || entry.login;
+  link.title = link.textContent;
+  // Lets the main page shrink long names to fit on one line.
+  link.style.setProperty("--name-length", link.textContent.length);
   nameCell.appendChild(link);
 
   const countCell = document.createElement("td");
@@ -35,12 +38,37 @@ function createLeaderboardRow(entry, rank) {
   return row;
 }
 
+// On the main page the leaderboard has its own column, which gets filled with as
+// many rows as fit on the screen. There's no column on narrow screens.
+const sideColumn = document.querySelector(".sideLeaderboard");
+const hasSideColumn = window.matchMedia("(min-width: 1280px)");
+const DEFAULT_ROWS = 10;
+const MAX_ROWS = 50;
+
+function fitRows() {
+  if (!sideColumn) {
+    return;
+  }
+  const rows = [...document.getElementById("leaderboardBody").rows];
+  rows.forEach((row, i) => {
+    row.hidden = !hasSideColumn.matches && i >= DEFAULT_ROWS;
+  });
+  // The column is as tall as the screen, and only grows if the rows don't fit.
+  if (hasSideColumn.matches) {
+    while (rows.length > 1 && sideColumn.offsetHeight > window.innerHeight) {
+      rows.pop().hidden = true;
+    }
+  }
+}
+
 async function loadLeaderboard() {
   const status = document.getElementById("leaderboardStatus");
 
   try {
     // The API returns the entries already sorted by check-in count.
-    const data = await fetchEntries("/top");
+    const data = await fetchEntries(
+      "/top?limit=" + (sideColumn ? MAX_ROWS : DEFAULT_ROWS)
+    );
     if (data.length === 0) {
       status.textContent = "No check-ins yet!";
       return;
@@ -50,10 +78,32 @@ async function loadLeaderboard() {
     document.getElementById("leaderboardBody").append(...rows);
     document.getElementById("leaderboardTable").hidden = false;
     status.hidden = true;
+    fitRows();
   } catch (error) {
     console.error(error);
     status.textContent =
       "Couldn't load the leaderboard. Please try again later.";
+  }
+}
+
+// Bytes from everyone, not just the users shown.
+async function loadTotal() {
+  const total = document.getElementById("leaderboardTotal");
+  if (!total) {
+    return;
+  }
+
+  try {
+    const bytes = await fetchEntries("/total");
+    if (typeof bytes !== "number") {
+      throw new Error("The total is missing");
+    }
+    total.textContent = `${bytes.toLocaleString()} total bytes`;
+    total.hidden = false;
+    fitRows();
+  } catch (error) {
+    // The leaderboard still works without it, so just leave it hidden.
+    console.error(error);
   }
 }
 
@@ -74,6 +124,11 @@ async function searchLeaderboard(event) {
   try {
     // Fuzzy search: show everything returned, in the API's order.
     const data = await fetchEntries("/search/" + encodeURIComponent(login));
+    // The search was cleared while waiting.
+    if (document.getElementById("searchInput").value.trim() === "") {
+      clearSearch();
+      return;
+    }
     if (data.length === 0) {
       status.textContent = `No users found for "${login}".`;
       return;
@@ -88,11 +143,25 @@ async function searchLeaderboard(event) {
     status.textContent = "Couldn't search right now. Please try again later.";
   } finally {
     button.disabled = false;
+    fitRows();
   }
+}
+
+function clearSearch() {
+  document.getElementById("searchTable").hidden = true;
+  document.getElementById("searchStatus").textContent = "";
+  fitRows();
 }
 
 document
   .getElementById("searchForm")
   .addEventListener("submit", searchLeaderboard);
+document.getElementById("searchInput").addEventListener("input", (event) => {
+  if (event.target.value === "") {
+    clearSearch();
+  }
+});
+window.addEventListener("resize", fitRows);
 
 loadLeaderboard();
+loadTotal();

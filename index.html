@@ -1,6 +1,8 @@
 <!doctype html>
 <html>
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Eribyte!</title>
     <link rel="stylesheet" href="index.css" />
     <link
@@ -8,125 +10,287 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
     />
     <script src="index.js"></script>
+    <script src="drawing.js" defer></script>
+    <script src="leaderboard.js" defer></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>
   <body>
-    <div class="center-div">
-      <div class="content">
-        <div class="image-cropper">
-          <img src="monster_pfp.png" class="rounded" />
+    <div class="page">
+      <header class="profile">
+        <div class="center-div">
+          <div class="content">
+            <div class="image-cropper">
+              <img src="monster_pfp.png" class="rounded" />
+            </div>
+            <h1>Eribyte</h1>
+          </div>
         </div>
-        <h1>Eribyte</h1>
-      </div>
-    </div>
-    <div class="socials">
-      <a
-        href="https://www.twitch.tv/eribytevt"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fab fa-twitch"></i>
-        <span class="tooltip">Twitch</span>
-      </a>
-      <a
-        href="https://www.youtube.com/@eribytevt"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fab fa-youtube"></i>
-        <span class="tooltip">Youtube</span>
-      </a>
+        <div class="socials">
+          <a
+            href="https://www.twitch.tv/eribytevt"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fab fa-twitch"></i>
+            <span class="tooltip">Twitch</span>
+          </a>
+          <a
+            href="https://www.youtube.com/@eribytevt"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fab fa-youtube"></i>
+            <span class="tooltip">Youtube</span>
+          </a>
 
-      <!-- <a
-        href="https://threadinjection.com/eribytevt/"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fa-solid fa-bag-shopping"></i>
-        <span class="tooltip">Merch!!!!</span>
-      </a> -->
-      <a
-        href="https://www.discord.gg/8pM8kFvP5C"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fab fa-discord"></i>
-        <span class="tooltip">discord (18+)</span>
-      </a>
-      <a
-        href="https://throne.com/eribyte"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fa-solid fa-crown"></i>
-        <span class="tooltip">Throne</span>
-      </a>
-      <a
-        href="https://bsky.app/profile/eribyte.net"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fa-brands fa-bluesky"></i>
-        <span class="tooltip">Bluesky</span>
-      </a>
-      <a
-        href="https://www.tiktok.com/@eribytevt"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fab fa-tiktok"></i>
-        <span class="tooltip">Tiktok</span>
-      </a>
-      <a
-        href="https://www.instagram.com/eribytevt/"
-        target="_blank"
-        class="social-button"
-      >
-        <i class="fab fa-instagram"></i>
-        <span class="tooltip">Instagram</span>
-      </a>
-      <a href="leaderboard.html" class="social-button">
-        <i class="fa-solid fa-trophy"></i>
-        <span class="tooltip">Leaderboard</span>
-      </a>
-      <!-- Unused enough that they're not visible, but you can have them HTML inspectors -->
+          <!-- <a
+            href="https://threadinjection.com/eribytevt/"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fa-solid fa-bag-shopping"></i>
+            <span class="tooltip">Merch!!!!</span>
+          </a> -->
+          <a
+            href="https://www.discord.gg/8pM8kFvP5C"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fab fa-discord"></i>
+            <span class="tooltip">discord (18+)</span>
+          </a>
+          <a
+            href="https://throne.com/eribyte"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fa-solid fa-crown"></i>
+            <span class="tooltip">Throne</span>
+          </a>
+          <a
+            href="https://bsky.app/profile/eribyte.net"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fa-brands fa-bluesky"></i>
+            <span class="tooltip">Bluesky</span>
+          </a>
+          <a
+            href="https://www.tiktok.com/@eribytevt"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fab fa-tiktok"></i>
+            <span class="tooltip">Tiktok</span>
+          </a>
+          <a
+            href="https://www.instagram.com/eribytevt/"
+            target="_blank"
+            class="social-button"
+          >
+            <i class="fab fa-instagram"></i>
+            <span class="tooltip">Instagram</span>
+          </a>
+          <a href="gallery.html" class="social-button">
+            <i class="fa-solid fa-palette"></i>
+            <span class="tooltip">Gallery</span>
+          </a>
+          <!-- Unused enough that they're not visible, but you can have them HTML inspectors -->
 
-      <!-- <a href="https://www.reddit.com/r/Eribyte/" target="_blank" class="social-button">
-        <i class="fab fa-reddit"></i>
-        <span class="tooltip">Reddit</span>
-    </a>
-    <a href="https://www.tumblr.com/blog/eribytevt" target="_blank" class="social-button">
-        <i class="fab fa-tumblr"></i>
-        <span class="tooltip">Tumblr</span>
-    </a> -->
-    </div>
-    <!-- SPECIAL STREAM SECTION, COMMENT AFTER USE -->
-    <!--     <div id="specialStreamCountdown" class="specialStreamCountdown">
-      <div class="specialStreamTitle">
-        🌟 Debut Stream: <span id="localTimeDisplay"></span> 🌟
-      </div>
-      <div class="specialStreamTimer">
-        Countdown: <span id="specialCountdown"></span>
-      </div>
-    </div> -->
-    <!-- SPECIAL STREAM SECTION, COMMENT AFTER USE -->
-    <div id="gridSchedule" class="gridSchedule">
-      <div class="gridRow">
-        <div class="TableHeader scheduleDay">Day</div>
-        <div class="TableHeader scheduleDate">Date</div>
-        <div class="TableHeader scheduleStream">stream/time</div>
-      </div>
-    </div>
-    <div id="NextStreamCountdown" class="center">
-      <div id="streamNow" hidden>
-        <b
-          >Stream is NOW!
-          <a href="https://www.twitch.tv/eribytevt">EribyteVT</a></b
-        >
-      </div>
-      <div id="streamCountdown">
-        <b> Next Stream Countdown: <span id="Countdown"></span> </b>
-      </div>
+          <!-- <a href="https://www.reddit.com/r/Eribyte/" target="_blank" class="social-button">
+            <i class="fab fa-reddit"></i>
+            <span class="tooltip">Reddit</span>
+        </a>
+        <a href="https://www.tumblr.com/blog/eribytevt" target="_blank" class="social-button">
+            <i class="fab fa-tumblr"></i>
+            <span class="tooltip">Tumblr</span>
+        </a> -->
+        </div>
+      </header>
+      <main class="mainContent">
+        <!-- SPECIAL STREAM SECTION, COMMENT AFTER USE -->
+        <!--     <div id="specialStreamCountdown" class="specialStreamCountdown">
+          <div class="specialStreamTitle">
+            🌟 Debut Stream: <span id="localTimeDisplay"></span> 🌟
+          </div>
+          <div class="specialStreamTimer">
+            Countdown: <span id="specialCountdown"></span>
+          </div>
+        </div> -->
+        <!-- SPECIAL STREAM SECTION, COMMENT AFTER USE -->
+        <div id="NextStreamCountdown" class="center">
+          <div id="streamNow" hidden>
+            <b
+              >Stream is NOW!
+              <a href="https://www.twitch.tv/eribytevt">EribyteVT</a></b
+            >
+          </div>
+          <div id="streamCountdown">
+            <b> Next Stream Countdown: <span id="Countdown"></span> </b>
+          </div>
+        </div>
+        <div id="gridSchedule" class="gridSchedule">
+          <div class="gridRow">
+            <div class="TableHeader scheduleDay">Day</div>
+            <div class="TableHeader scheduleDate">Date</div>
+            <div class="TableHeader scheduleStream">stream/time</div>
+          </div>
+        </div>
+        <section id="drawing" class="drawing" aria-labelledby="drawingTitle">
+          <h2 id="drawingTitle" class="drawingTitle">Draw me something!</h2>
+
+          <div class="drawingFrame">
+            <canvas
+              id="drawingCanvas"
+              class="drawingCanvas"
+              width="800"
+              height="600"
+              role="img"
+              aria-label="Drawing canvas"
+            ></canvas>
+            <span id="drawingCursor" class="drawingCursor" hidden></span>
+          </div>
+
+          <div class="drawingPanel">
+            <div
+              id="drawingWheel"
+              class="drawingWheel"
+              role="slider"
+              tabindex="0"
+              aria-label="Color wheel, left and right change hue, up and down change saturation"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            >
+              <span id="drawingWheelThumb" class="drawingWheelThumb"></span>
+            </div>
+            <div class="drawingOptions">
+              <label class="drawingSlider">
+                Light
+                <input
+                  id="drawingBrightness"
+                  class="drawingBrightness"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                />
+              </label>
+              <label class="drawingSlider">
+                Size
+                <input id="drawingSize" type="range" min="2" max="60" value="10" />
+                <span class="drawingSizePreview">
+                  <span id="drawingSizeDot" class="drawingSizeDot"></span>
+                </span>
+              </label>
+              <div
+                id="drawingRecent"
+                class="drawingRecent"
+                role="group"
+                aria-label="Recent colors"
+              ></div>
+            </div>
+          </div>
+
+          <div class="drawingActions">
+            <button
+              id="drawingBucket"
+              type="button"
+              aria-label="Bucket fill"
+              aria-pressed="false"
+              title="Bucket fill"
+            >
+              <i class="fa-solid fa-fill-drip" aria-hidden="true"></i>
+            </button>
+            <button
+              id="drawingEraser"
+              type="button"
+              aria-label="Eraser"
+              aria-pressed="false"
+              title="Eraser"
+            >
+              <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+            </button>
+            <button id="drawingUndo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
+            <button id="drawingRedo" type="button" aria-label="Redo" title="Redo (Ctrl+Y)">
+              <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+            </button>
+            <button
+              id="drawingClear"
+              type="button"
+              aria-label="Clear"
+              title="Clear"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+            </button>
+            <button
+              id="drawingSave"
+              type="button"
+              aria-label="Save to your device"
+              title="Save to your device"
+            >
+              <i class="fa-solid fa-download" aria-hidden="true"></i>
+            </button>
+            <button id="drawingSend" type="button" class="drawingSend">Send</button>
+          </div>
+
+          <p id="drawingStatus" class="drawingStatus" role="status"></p>
+          <p class="drawingGallery">
+            Approved drawings end up in the <a href="gallery.html">gallery</a>!
+          </p>
+        </section>
+      </main>
+      <aside class="sideLeaderboard" aria-labelledby="sideLeaderboardTitle">
+        <h2 id="sideLeaderboardTitle">Leaderboard</h2>
+        <p id="leaderboardTotal" class="leaderboardTotal" hidden></p>
+        <form id="searchForm" class="searchForm">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Find a user"
+            aria-label="Find a user"
+            maxlength="25"
+            pattern=" *[A-Za-z0-9_][A-Za-z0-9_ ]*"
+            title="Letters, numbers, underscores and spaces only"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+          <button
+            id="searchButton"
+            type="submit"
+            aria-label="Search"
+            title="Search"
+          >
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          </button>
+        </form>
+        <p id="searchStatus" class="leaderboardStatus" role="status"></p>
+        <table id="searchTable" class="leaderboardTable" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Bytes</th>
+            </tr>
+          </thead>
+          <tbody id="searchBody"></tbody>
+        </table>
+        <p id="leaderboardStatus" class="leaderboardStatus" role="status">
+          Loading...
+        </p>
+        <table id="leaderboardTable" class="leaderboardTable" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Name</th>
+              <th scope="col">Bytes</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </aside>
     </div>
     <footer>
       <p>made by <a href="https://www.twitch.tv/eribytevt">@EribyteVT</a></p>

@@ -1,4 +1,16 @@
+:root {
+  --border-color: #222222;
+}
+
+/* Everything sized in rem grows with the window on large screens */
+@media (min-width: 1280px) {
+  html {
+    font-size: max(100%, min(100vw / 116, 2vh));
+  }
+}
+
 body {
+  position: relative;
   background-color: #3d3d3d;
   display: flex;
   flex-direction: column;
@@ -74,7 +86,202 @@ img {
   display: grid;
   margin-top: 0.5em;
   margin-bottom: 0.5em;
-  grid-template-columns: 20% 13% 66%;
+  grid-template-columns: 25% 16% 1fr;
+}
+
+/* Main page: profile on the left, everything else on the right */
+.mainContent {
+  container-type: inline-size; /* Sizes using cqi scale with this column */
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1rem 0.5rem;
+}
+
+.mainContent .drawing {
+  max-width: none;
+  margin-top: 1.5rem;
+  padding: 0;
+}
+
+.sideLeaderboard {
+  container-type: inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1rem 0.5rem;
+  text-align: center;
+}
+
+.sideLeaderboard h2 {
+  color: white;
+  font-size: 2.5rem;
+  margin: 0;
+}
+
+.sideLeaderboard .leaderboardTable {
+  font-size: 1.25rem;
+}
+
+.leaderboardTotal {
+  color: white;
+  font-size: min(1.25rem, 7cqi);
+  margin: 0.25rem 0 0;
+}
+
+/* Every row stays on one line. Names too wide to shrink end in dots. */
+.sideLeaderboard td {
+  padding-left: 0.25em;
+  padding-right: 0.25em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sideLeaderboard th {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* The space left by the other columns, split between the letters */
+.sideLeaderboard td a {
+  font-size: min(1em, (100cqi - 10em) / (0.6 * var(--name-length)));
+}
+
+/* Search results take the place of the top list */
+.sideLeaderboard #searchTable:not([hidden]) ~ #leaderboardTable {
+  display: none;
+}
+
+.sideLeaderboard .leaderboardTable {
+  table-layout: fixed; /* Keeps the columns still as rows are added */
+}
+
+.sideLeaderboard #leaderboardTable th:first-child {
+  width: 2.8em;
+}
+
+.sideLeaderboard .leaderboardTable th:last-child {
+  width: 4.6em;
+}
+
+.sideLeaderboard .searchForm {
+  flex-wrap: nowrap;
+  margin: 0.5rem 0;
+}
+
+.sideLeaderboard .searchForm input,
+.sideLeaderboard .searchForm button {
+  font-size: 1.1rem;
+}
+
+.sideLeaderboard .leaderboardStatus {
+  font-size: 1.1rem;
+  margin: 0.5rem 0;
+}
+
+.sideLeaderboard .leaderboardStatus:empty {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .page {
+    --gap: clamp(1rem, 1.6vw, 2rem);
+    --profile-width: clamp(14rem, 17vw, 20rem);
+    --leaderboard-width: clamp(16rem, 18.5vw, 22rem);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: var(--profile-width) minmax(0, 1fr);
+    gap: var(--gap);
+    width: 100%;
+    padding: 0 var(--gap);
+  }
+
+  /* Fills the height of the screen, and stays there while the middle scrolls */
+  .profile {
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 2rem var(--gap) 2rem 0;
+  }
+
+  /* The lines between the columns */
+  .profile::after,
+  .sideLeaderboard::before {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 2rem;
+    width: 4px;
+    border-radius: 2px;
+    background-color: var(--border-color);
+  }
+
+  .profile::after {
+    right: 0;
+  }
+
+  .profile .content {
+    flex-direction: column;
+  }
+
+  .profile .image-cropper {
+    width: min(100cqi, 38vh);
+    height: min(100cqi, 38vh);
+  }
+
+  .profile h1 {
+    font-size: 23cqi;
+  }
+
+  .profile .socials {
+    flex-grow: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    align-content: space-around;
+    margin: 0;
+    text-align: center;
+  }
+
+  .profile .social-button {
+    font-size: min(26cqi, 8vh);
+    margin: 0;
+  }
+
+  .profile .social-button i {
+    margin: 0;
+  }
+
+  .profile .tooltip {
+    font-size: 1.25rem;
+  }
+
+  .mainContent {
+    width: 100%;
+    padding: 2rem 0 0;
+  }
+
+  /* Under the drawing, until there's room for a third column */
+  .sideLeaderboard {
+    grid-column: 2;
+    width: 100%;
+    padding: 0 0 4rem;
+  }
+
+  .sideLeaderboard::before {
+    display: none;
+  }
+
+  /* Sits in the space under the content, so it doesn't push the profile up */
+  .page + footer {
+    position: absolute;
+    right: 2rem;
+    bottom: 0;
+  }
 }
 
 .TableHeader {
@@ -82,32 +289,84 @@ img {
   font-size: 5em;
 }
 
+@media (min-width: 1280px) {
+  .page {
+    grid-template-columns:
+      var(--profile-width) minmax(0, 1fr)
+      var(--leaderboard-width);
+  }
+
+  .mainContent {
+    padding-bottom: 3rem;
+  }
+
+  .sideLeaderboard {
+    grid-column: 3;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 2rem 0 2rem var(--gap);
+  }
+
+  .sideLeaderboard::before {
+    display: block;
+    left: 0;
+  }
+
+  .sideLeaderboard h2 {
+    font-size: min(2.5rem, 14cqi);
+  }
+
+  .sideLeaderboard .leaderboardTable {
+    font-size: min(1.1rem, 5.6cqi, 20px); /* Smaller text means more rows */
+  }
+
+  /* Shares any leftover height between the rows */
+  .sideLeaderboard #leaderboardTable {
+    flex-grow: 1;
+    margin-bottom: -0.5rem; /* The spacing under the last row */
+  }
+
+  /* Under the content instead of the leaderboard */
+  .page + footer {
+    right: calc(clamp(16rem, 18.5vw, 22rem) + 2 * clamp(1rem, 1.6vw, 2rem));
+  }
+}
+
 .scheduleStream {
-  font-size: 2.5em;
+  font-size: min(3.8cqi, 1.6rem);
+  overflow-wrap: anywhere;
+  padding-left: 0.6em;
+  padding-right: 0.6em;
   text-align: center;
   background-color: #dddddd;
   border-radius: 25px;
-  border: 4px solid black;
+  border: 4px solid var(--border-color);
   padding-top: 0.33em;
   padding-bottom: 0.33em;
 }
 
 .scheduleDate {
-  font-size: 2.5em;
+  font-size: min(3.8cqi, 1.6rem);
+  overflow-wrap: anywhere;
   text-align: center;
   background-color: #dddddd;
   border-radius: 25px;
-  border: 4px solid black;
+  border: 4px solid var(--border-color);
   padding-top: 0.33em;
   padding-bottom: 0.33em;
 }
 
 .scheduleDay {
-  font-size: 2.5em;
+  font-size: min(3.8cqi, 1.6rem);
+  overflow-wrap: anywhere;
   text-align: center;
   background-color: #dddddd;
   border-radius: 25px;
-  border: 4px solid black;
+  border: 4px solid var(--border-color);
   padding-top: 0.33em;
   padding-bottom: 0.33em;
 }
@@ -136,34 +395,39 @@ img {
     }
 } */
 
-@media (max-width: 900px) {
+@media (max-width: 999px) {
   h1 {
-    font-size: 10em; /* Adjust font size for smaller screens */
+    font-size: 18vw; /* Scale with the screen so the name always fits */
   }
 
   .content {
-    flex-direction: column; /* Ensure the image and text stack vertically */
-  }
-}
-
-@media (max-width: 480px) {
-  h1 {
-    font-size: 8em; /* Further adjust font size for very small screens */
+    flex-direction: row;
   }
 
-  /* .socials a {
-        font-size: 1.2em;
-    } */
+  .image-cropper {
+    width: 20vw;
+    height: 20vw;
+  }
+
+  .social-button {
+    font-size: 6vw;
+    margin: 0 1vw;
+  }
 }
 
 #NextStreamCountdown {
-  margin-top: 0.25em;
   background-color: #dddddd;
   border-radius: 25px;
-  border: 4px solid black;
-  font-size: 3em;
+  border: 4px solid var(--border-color);
+  font-size: min(5cqi, 2.25rem);
   color: black;
-  width: 99%;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Hide the box when there's no stream to count down to */
+#NextStreamCountdown:not(:has(> div:not([hidden]))) {
+  display: none;
 }
 
 #NextStreamCountdown > div {
@@ -194,7 +458,7 @@ footer a:visited {
   color: black;
   text-align: center;
   border-radius: 10px;
-  border-color: black;
+  border-color: var(--border-color);
   border-width: 3px;
   border-style: solid;
   padding: 5px;
@@ -228,7 +492,7 @@ footer a:visited {
   margin-bottom: 1.5em;
   background-color: #dddddd;
   border-radius: 25px;
-  border: 4px solid black;
+  border: 4px solid var(--border-color);
   font-size: 2em;
   color: black;
   width: 80%;
@@ -292,7 +556,7 @@ footer a:visited {
 
 .leaderboardTable td {
   background-color: #dddddd;
-  border: solid black;
+  border: solid var(--border-color);
   border-width: 4px 0;
   padding: 0.33em 0.5em;
   text-align: center;
@@ -335,7 +599,7 @@ footer a:visited {
   box-sizing: border-box;
   background-color: #dddddd;
   color: black;
-  border: 4px solid black;
+  border: 4px solid var(--border-color);
   border-radius: 25px;
   padding: 0.33em 0.75em;
   font-family: inherit;
@@ -364,4 +628,404 @@ footer a:visited {
 .searchForm button:focus-visible {
   outline: 3px solid white;
   outline-offset: 2px;
+}
+
+/* Gallery page */
+.gallery {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.galleryDrawing {
+  padding: 0;
+  overflow: hidden;
+  background-color: white;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+  cursor: pointer;
+}
+
+.galleryDrawing:hover {
+  border-color: white;
+}
+
+.galleryDrawing img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.galleryMore {
+  display: block;
+  margin: 1rem auto;
+  padding: 0.33em 0.75em;
+  background-color: #dddddd;
+  color: black;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+  font-family: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.galleryMore[hidden] {
+  display: none;
+}
+
+.galleryMore:hover {
+  background-color: white;
+}
+
+.galleryMore:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.galleryDrawing:focus-visible,
+.galleryMore:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+
+.galleryDialog {
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  background: none;
+  border: none;
+}
+
+.galleryDialog::backdrop {
+  background-color: rgb(0 0 0 / 0.8);
+}
+
+/* As big as fits, with room for the close button */
+.galleryDialog img {
+  box-sizing: border-box;
+  display: block;
+  width: min(94vw, (100vh - 8rem) * 4 / 3);
+  height: auto;
+  background-color: white;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+}
+
+/* Drawing widget */
+.drawing {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.drawingTitle {
+  color: white;
+  font-size: clamp(1.75rem, 7vw, 3.5rem);
+  text-align: center;
+  margin: 0;
+}
+
+.drawingFrame,
+.drawingPanel,
+.drawingActions button {
+  box-sizing: border-box;
+  background-color: #dddddd;
+  color: black;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+}
+
+.drawingFrame {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The two rings keep it visible on any color */
+.drawingCursor {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px black,
+    0 0 0 2px white;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.drawingCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none; /* Draw instead of scrolling on touch screens */
+}
+
+.drawingPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 1.5rem;
+  padding: 1rem;
+}
+
+.drawingWheel {
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: 12rem;
+  height: 12rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--border-color);
+  background:
+    linear-gradient(rgb(0 0 0 / var(--shade, 0)) 0 0),
+    radial-gradient(closest-side, white, transparent),
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.drawingWheelThumb {
+  box-sizing: border-box;
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 3px solid var(--border-color);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px white;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.drawingOptions {
+  flex: 1 1 15rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.drawingRecent {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.drawingSwatch {
+  box-sizing: border-box;
+  height: 2.25rem;
+  padding: 0;
+  border: 3px solid var(--border-color);
+  border-radius: 12px;
+}
+
+button.drawingSwatch {
+  cursor: pointer;
+}
+
+span.drawingSwatch {
+  border-style: dashed;
+  opacity: 0.3;
+}
+
+.drawingSwatch.selected {
+  box-shadow: inset 0 0 0 3px white;
+}
+
+.drawingSlider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.drawingSlider input {
+  flex: 1;
+  min-width: 0;
+  accent-color: black;
+  cursor: pointer;
+}
+
+.drawingSlider .drawingBrightness {
+  appearance: none;
+  box-sizing: border-box;
+  height: 1.5rem;
+  margin: 0;
+  border: 3px solid var(--border-color);
+  border-radius: 25px;
+  background: linear-gradient(to right, black, var(--brightest, white));
+}
+
+.drawingBrightness::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid var(--border-color);
+  border-radius: 50%;
+  background: white;
+}
+
+.drawingBrightness::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid var(--border-color);
+  border-radius: 50%;
+  background: white;
+}
+
+.drawingSizePreview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.drawingSizeDot {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px black;
+}
+
+.drawingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drawingActions button {
+  flex: 1 1 3.5rem;
+  padding: 0.33em 0.5em;
+  font-family: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.drawingActions .drawingSend {
+  flex: 3 1 8rem;
+  font-weight: bold;
+}
+
+.drawingActions button:hover {
+  background-color: white;
+}
+
+.drawingActions button[aria-pressed="true"] {
+  background-color: var(--border-color);
+  color: white;
+}
+
+.drawingActions button:disabled {
+  background-color: #dddddd;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.drawing button:focus-visible,
+.drawing input:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+
+.drawingPanel button:focus-visible,
+.drawingPanel input:focus-visible,
+.drawingWheel:focus-visible {
+  outline: 3px solid;
+  outline-offset: 4px;
+  outline-color: #2f7bff;
+}
+
+.drawingStatus {
+  color: white;
+  font-size: 1.25rem;
+  text-align: center;
+  min-height: 1.5em;
+  margin: 0;
+}
+
+.drawingGallery {
+  color: white;
+  font-size: 1.25rem;
+  text-align: center;
+  margin: 0;
+}
+
+.drawingGallery a {
+  color: inherit;
+}
+
+/* With enough room, the drawing tools go beside the canvas */
+@container (min-width: 44rem) {
+  .drawing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 30cqi, 24rem);
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .drawingTitle,
+  .drawingStatus,
+  .drawingGallery {
+    grid-column: 1 / -1;
+  }
+
+  .drawingFrame {
+    align-self: start;
+  }
+
+  .drawingPanel {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  /* As big as it can be without the panel getting taller than the canvas */
+  .drawingPanel .drawingWheel {
+    width: min(100%, 52cqi - 14rem);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* The recent colors stretch to fill the rest of the panel */
+  .drawingPanel .drawingOptions {
+    flex: 1;
+    width: 100%;
+  }
+
+  .drawingRecent {
+    flex-grow: 1;
+  }
+
+  .drawingSwatch {
+    height: auto;
+    min-height: 2.25rem;
+  }
+
+  .drawingSizePreview {
+    width: 3.5rem;
+  }
+
+  .drawingStatus {
+    min-height: 0;
+  }
+
+  .drawingActions {
+    grid-column: 1;
+    grid-row: 3;
+  }
 }
