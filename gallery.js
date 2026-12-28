@@ -10,16 +10,18 @@
 
   let lastId = null;
 
-  function createDrawing({ drawingId, createdAt }) {
+  function createDrawing({ drawingId, createdAt, name }) {
     const date = new Date(createdAt).toLocaleDateString(undefined, {
       dateStyle: "long",
     });
+
+    const signature = name ? ` by: ${name}` : "";
 
     const image = document.createElement("img");
     image.width = 800;
     image.height = 600;
     image.loading = "lazy";
-    image.alt = `Drawing from ${date}`;
+    image.alt = `Drawing from ${date}${signature}`;
     image.src = `${DRAWING_URL}/image/${encodeURIComponent(drawingId)}`;
 
     const button = document.createElement("button");
@@ -27,6 +29,13 @@
     button.className = "galleryDrawing";
     button.title = date;
     button.append(image);
+    if (name) {
+      const label = document.createElement("span");
+      label.className = "galleryName";
+      label.textContent = `by: ${name}`;
+      label.setAttribute("aria-hidden", "true"); // Already in the image's alt
+      button.append(label);
+    }
     button.addEventListener("click", () => {
       largeImage.src = image.src;
       largeImage.alt = image.alt;

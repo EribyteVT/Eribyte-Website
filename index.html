@@ -129,11 +129,16 @@
             <b> Next Stream Countdown: <span id="Countdown"></span> </b>
           </div>
         </div>
-        <div id="gridSchedule" class="gridSchedule">
-          <div class="gridRow">
-            <div class="TableHeader scheduleDay">Day</div>
-            <div class="TableHeader scheduleDate">Date</div>
-            <div class="TableHeader scheduleStream">stream/time</div>
+        <div class="scheduleArea">
+          <div id="gridSchedule" class="gridSchedule">
+            <div class="gridRow">
+              <div class="TableHeader scheduleDay">Day</div>
+              <div class="TableHeader scheduleDate">Date</div>
+              <div class="TableHeader scheduleStream">stream/time</div>
+            </div>
+          </div>
+          <div id="scheduleNotice" class="scheduleNotice" role="status" hidden>
+            <p>no schedule found, go yell at eribyte</p>
           </div>
         </div>
         <section id="drawing" class="drawing" aria-labelledby="drawingTitle">
@@ -240,6 +245,17 @@
             >
               <i class="fa-solid fa-download" aria-hidden="true"></i>
             </button>
+            <input
+              id="drawingName"
+              class="drawingName"
+              type="text"
+              placeholder="Your name (optional)"
+              aria-label="Your name, shown in the gallery (optional)"
+              title="Shown with your drawing in the gallery"
+              maxlength="30"
+              autocomplete="nickname"
+              spellcheck="false"
+            />
             <button id="drawingSend" type="button" class="drawingSend">Send</button>
           </div>
 

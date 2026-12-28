@@ -425,6 +425,37 @@ img {
   width: 100%;
 }
 
+/* Covers the schedule when there are no streams */
+.scheduleArea {
+  position: relative;
+}
+
+.scheduleNotice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgb(61 61 61 / 0.75);
+}
+
+.scheduleNotice[hidden] {
+  display: none;
+}
+
+.scheduleNotice p {
+  margin: 0;
+  padding: 0.75em 1em;
+  background-color: #dddddd;
+  color: black;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+  font-size: clamp(1.25rem, 5cqi, 2.5rem);
+  font-weight: bold;
+  text-align: center;
+}
+
 /* Hide the box when there's no stream to count down to */
 #NextStreamCountdown:not(:has(> div:not([hidden]))) {
   display: none;
@@ -646,6 +677,7 @@ footer a:visited {
 }
 
 .galleryDrawing {
+  position: relative;
   padding: 0;
   overflow: hidden;
   background-color: white;
@@ -662,6 +694,35 @@ footer a:visited {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Slides up from under the drawing */
+.galleryName {
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.4em 1em;
+  background-color: beige;
+  color: black;
+  font-family: Monospace;
+  font-size: 1.25rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translateY(101%);
+  transition: transform 0.2s ease-out;
+}
+
+.galleryDrawing:hover .galleryName,
+.galleryDrawing:focus-visible .galleryName {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galleryName {
+    transition: none;
+  }
 }
 
 .galleryMore {
@@ -740,6 +801,7 @@ footer a:visited {
 
 .drawingFrame,
 .drawingPanel,
+.drawingName,
 .drawingActions button {
   box-sizing: border-box;
   background-color: #dddddd;
@@ -982,6 +1044,14 @@ span.drawingSwatch {
   font-family: inherit;
   font-size: 1.5rem;
   cursor: pointer;
+}
+
+.drawingName {
+  flex: 6 1 20rem;
+  min-width: 0;
+  padding: 0.33em 0.75em;
+  font-family: inherit;
+  font-size: 1.5rem;
 }
 
 .drawingActions .drawingSend {

@@ -35,6 +35,7 @@
   const redoButton = document.getElementById("drawingRedo");
   const clearButton = document.getElementById("drawingClear");
   const saveButton = document.getElementById("drawingSave");
+  const nameInput = document.getElementById("drawingName");
   const sendButton = document.getElementById("drawingSend");
   const statusEle = document.getElementById("drawingStatus");
 
@@ -823,6 +824,10 @@
       
       const form = new FormData();
       form.append("image", await getImage(), "drawing.png");
+      const name = nameInput.value.trim();
+      if (name) {
+        form.append("name", name);
+      }
       const response = await fetch(SEND_URL, { method: "POST", body: form });
       if (!response.ok) {
         throw new Error(`Sending drawing failed: ${response.status}`);

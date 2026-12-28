@@ -10,6 +10,8 @@ let streamNowEle = document.getElementById("streamNow");
 let streamCountdownEle = document.getElementById("streamCountdown");
 let updateCountdownTimer;
 let special_stream = false;
+// Set to false to only show the notice when there are no streams
+const ALWAYS_SHOW_SCHEDULE_NOTICE = false;
 
 function updateCountdownCheck() {
   // Buffer time is 2 hours.
@@ -125,6 +127,9 @@ window.onload = function () {
         duration: data.duration,
       });
     }
+    document.getElementById("scheduleNotice").hidden =
+      streams.length > 0 && !ALWAYS_SHOW_SCHEDULE_NOTICE;
+
     //get time zone
     let zone = new Date()
       .toLocaleTimeString("en-us", { timeZoneName: "short" })
