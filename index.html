@@ -165,6 +165,34 @@
                 autocomplete="off"
                 spellcheck="false"
               ></textarea>
+              <button
+                id="drawingTextLeft"
+                class="drawingTextEdge"
+                type="button"
+                aria-label="Resize text box from the left, drag or use the arrow keys"
+                title="Drag to resize"
+              ></button>
+              <button
+                id="drawingTextRight"
+                class="drawingTextEdge right"
+                type="button"
+                aria-label="Resize text box from the right, drag or use the arrow keys"
+                title="Drag to resize"
+              ></button>
+              <button
+                id="drawingTextTop"
+                class="drawingTextEdge top"
+                type="button"
+                aria-label="Resize text box from the top, drag or use the arrow keys"
+                title="Drag to resize"
+              ></button>
+              <button
+                id="drawingTextBottom"
+                class="drawingTextEdge bottom"
+                type="button"
+                aria-label="Resize text box from the bottom, drag or use the arrow keys"
+                title="Drag to resize"
+              ></button>
             </div>
             <div id="drawingTextHandles" class="drawingTextHandles" hidden>
               <button
@@ -222,6 +250,15 @@
               title="Eraser"
             >
               <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+            </button>
+            <button
+              id="drawingPicker"
+              type="button"
+              aria-label="Color picker"
+              aria-pressed="false"
+              title="Pick a color from the drawing"
+            >
+              <i class="fa-solid fa-eye-dropper" aria-hidden="true"></i>
             </button>
             <button id="drawingUndo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
               <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>

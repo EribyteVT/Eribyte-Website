@@ -27,10 +27,22 @@
   const textHandles = document.getElementById("drawingTextHandles");
   const textMoveHandle = document.getElementById("drawingTextMove");
   const textRotateHandle = document.getElementById("drawingTextRotate");
+  const textLeftHandle = document.getElementById("drawingTextLeft");
+  const textRightHandle = document.getElementById("drawingTextRight");
+  const textTopHandle = document.getElementById("drawingTextTop");
+  const textBottomHandle = document.getElementById("drawingTextBottom");
+  // Which way is outwards for each handle that resizes the text box.
+  const textEdges = new Map([
+    [textLeftHandle, { x: -1, y: 0 }],
+    [textRightHandle, { x: 1, y: 0 }],
+    [textTopHandle, { x: 0, y: -1 }],
+    [textBottomHandle, { x: 0, y: 1 }],
+  ]);
   const penButton = document.getElementById("drawingPen");
   const textButton = document.getElementById("drawingTextButton");
   const bucketButton = document.getElementById("drawingBucket");
   const eraserButton = document.getElementById("drawingEraser");
+  const pickerButton = document.getElementById("drawingPicker");
   const undoButton = document.getElementById("drawingUndo");
   const redoButton = document.getElementById("drawingRedo");
   const clearButton = document.getElementById("drawingClear");
@@ -51,15 +63,21 @@
   let brightness = 1;
   let recentColors = loadRecentColors();
 
-  let tool = "brush"; // "brush", "text", "bucket" or "eraser"
+  let tool = "brush"; // "brush", "text", "bucket", "eraser" or "picker"
+  let toolBeforePicker = "brush"; // What to go back to once a color is picked
+  let pickerPointer = null;
+  let justPicked = false; // Until the click that comes after picking a color
   let locked = false; // While sending, or loading the draft
   let stroke = null;
   let strokePointer = null;
   let textAnchor = null; // Where the first line of the text being typed starts
   let textAngle = 0; // In degrees
-  let textDrag = null; // While moving or rotating the text
-  let textHandlesAbove = false;
-  let typedText = ""; // Before any line breaks added by making it bigger
+  let textWidth = null; // Once resized, before that it fits what's typed
+  let textHeight = null; // Same, but it still grows if the text needs it to
+  let textDrag = null; // While moving, rotating or resizing the text
+  let textHandlesSide = "below"; // "below", "above" or "inside" the text box
+  let wrappedText = ""; // The text being typed, when it was last wrapped
+  let addedBreaks = []; // The line breaks in it that weren't typed
 
   function loadRecentColors() {
     try {
@@ -245,31 +263,100 @@
     return textAnchor !== null && textInput.value.trim() !== "";
   }
 
-  // Adds line breaks so the text being typed fits on the canvas.
-  function wrapText() {
+  // Finds where lines have to break to fit. Breaking at a space replaces it.
+  function findBreaks(text) {
     ctx.font = textFont(textSize());
-    const maxWidth = canvas.width - TEXT_MARGIN * 2;
+    const maxWidth = textWidth ?? canvas.width - TEXT_MARGIN * 2;
+    const breaks = [];
     let start = 0;
-    while (start < textInput.value.length) {
-      const line = textInput.value.slice(start).split("\n", 1)[0];
-      if (ctx.measureText(line).width <= maxWidth) {
-        start += line.length + 1;
-        continue;
-      }
-      let fits = line.length - 1;
+    while (start < text.length) {
+      const line = text.slice(start).split("\n", 1)[0];
+      let fits = line.length;
       while (fits > 1 && ctx.measureText(line.slice(0, fits)).width > maxWidth) {
         fits--;
       }
+      // Don't cut an emoji in half.
+      if (/^[\uDC00-\uDFFF]/.test(line.slice(fits))) {
+        fits += fits > 1 ? -1 : 1;
+      }
+      if (fits >= line.length) {
+        start += line.length + 1;
+        continue;
+      }
       const space = line.lastIndexOf(" ", fits);
-      const breakAt = start + (space > 0 ? space : fits);
-      textInput.setRangeText(
-        "\n",
-        breakAt,
-        space > 0 ? breakAt + 1 : breakAt,
-        "preserve"
-      );
-      start = breakAt + 1;
+      const gap = space > 0 ? " " : "";
+      const index = start + (gap ? space : fits);
+      breaks.push({ index, gap });
+      start = index + gap.length;
     }
+    return breaks;
+  }
+
+  // Wraps the text being typed again, after it or its size changed.
+  function wrapText() {
+    const value = textInput.value;
+
+    // Find the breaks added last time that are still there, by looking at
+    // what's the same before and after the part that was edited.
+    const shortest = Math.min(value.length, wrappedText.length);
+    const moved = value.length - wrappedText.length;
+    let before = 0;
+    while (before < shortest && value[before] === wrappedText[before]) {
+      before++;
+    }
+    let after = 0;
+    while (
+      after < shortest - before &&
+      value[value.length - 1 - after] ===
+        wrappedText[wrappedText.length - 1 - after]
+    ) {
+      after++;
+    }
+    const oldBreaks = addedBreaks
+      .filter(
+        ({ index }) => index < before || index >= wrappedText.length - after
+      )
+      .map(({ index, gap }) => ({
+        index: index < before ? index : index + moved,
+        gap,
+      }));
+
+    // Take those out, then add the ones that are needed now.
+    let text = "";
+    let end = 0;
+    for (const { index, gap } of oldBreaks) {
+      text += value.slice(end, index) + gap;
+      end = index + 1;
+    }
+    text += value.slice(end);
+
+    const newBreaks = findBreaks(text);
+    wrappedText = "";
+    addedBreaks = [];
+    end = 0;
+    for (const { index, gap } of newBreaks) {
+      wrappedText += text.slice(end, index);
+      addedBreaks.push({ index: wrappedText.length, gap });
+      wrappedText += "\n";
+      end = index + gap.length;
+    }
+    wrappedText += text.slice(end);
+
+    if (wrappedText === value) {
+      return;
+    }
+    // Only breaks that didn't replace a space move the text after them.
+    const countBefore = (breaks, position) =>
+      breaks.filter(({ index, gap }) => !gap && index < position).length;
+    const [selectionStart, selectionEnd] = [
+      textInput.selectionStart,
+      textInput.selectionEnd,
+    ].map((position) => {
+      const unwrapped = position - countBefore(oldBreaks, position);
+      return unwrapped + countBefore(newBreaks, unwrapped);
+    });
+    textInput.value = wrappedText;
+    textInput.setSelectionRange(selectionStart, selectionEnd);
   }
 
   // How far the middle of the text is from its anchor.
@@ -299,10 +386,14 @@
     const size = textSize();
     ctx.font = textFont(size);
     const lines = (textInput.value || textInput.placeholder).split("\n");
-    const width = Math.max(
-      ...lines.map((line) => ctx.measureText(line).width)
+    let width = Math.max(...lines.map((line) => ctx.measureText(line).width));
+    if (textWidth !== null) {
+      width = textInput.value ? Math.max(textWidth, width) : textWidth;
+    }
+    const height = Math.max(
+      lines.length * size * TEXT_LINE_HEIGHT,
+      textHeight ?? 0
     );
-    const height = lines.length * size * TEXT_LINE_HEIGHT;
 
     // The space it takes up once rotated.
     const angle = (textAngle * Math.PI) / 180;
@@ -329,17 +420,38 @@
     textBox.style.top = y * scale + "px";
     textBox.style.transform = `translate(-50%, -50%) rotate(${textAngle}deg)`;
 
-    // The handles go below the text, or above it if there's no room.
-    const gap = 12;
+    const resizeCursors = ["ew", "nwse", "ns", "nesw"];
+    const direction = ((Math.round(textAngle / 45) % 4) + 4) % 4;
+    textBox.style.setProperty(
+      "--resize-cursor",
+      resizeCursors[direction] + "-resize"
+    );
+    textBox.style.setProperty(
+      "--resize-cursor-vertical",
+      resizeCursors[(direction + 2) % 4] + "-resize"
+    );
+
+    // The handles go below the text, or above it if there's no room. If there's
+    // none there either they go inside, so they don't cover the bottom edge.
+    const gap = 20;
     const halfWidth = textHandles.offsetWidth / 2 + gap;
     const halfHeight = textHandles.offsetHeight / 2 + gap;
     const distance = (outerHeight / 2) * scale + halfHeight;
     if (!textDrag) {
-      textHandlesAbove =
-        y * scale + distance + halfHeight > rect.height &&
-        y * scale - distance - halfHeight >= 0;
+      if (y * scale + distance + halfHeight <= rect.height) {
+        textHandlesSide = "below";
+      } else if (y * scale - distance - halfHeight >= 0) {
+        textHandlesSide = "above";
+      } else {
+        textHandlesSide = "inside";
+      }
     }
-    const handlesY = y * scale + (textHandlesAbove ? -distance : distance);
+    const handlesOffset = {
+      below: distance,
+      above: -distance,
+      inside: distance - halfHeight * 2,
+    };
+    const handlesY = y * scale + handlesOffset[textHandlesSide];
     textHandles.style.left =
       Math.min(Math.max(x * scale, halfWidth), rect.width - halfWidth) + "px";
     textHandles.style.top =
@@ -358,6 +470,37 @@
     textAnchor = { x: placed.x - offset.x, y: placed.y - offset.y };
   }
 
+  // Moves an edge of the text box outwards, and wraps the text to fit.
+  // The opposite edge stays where it is.
+  function resizeText(text, edge, distance) {
+    const resize = (length, shortest, longest) =>
+      Math.max(Math.min(length + distance, longest), shortest);
+    let movedX = 0;
+    let movedY = 0;
+    if (edge.x) {
+      const narrowest = Math.min(text.size * 1.5, text.width);
+      const widest = canvas.width - TEXT_MARGIN * 2;
+      textWidth = resize(text.width, narrowest, widest);
+      movedX = edge.x < 0 ? text.width - textWidth : 0;
+    } else {
+      // Never shorter than the text inside it.
+      const lines = textInput.value.split("\n").length;
+      const shortest = lines * text.size * TEXT_LINE_HEIGHT;
+      const tallest = canvas.height - TEXT_MARGIN * 2;
+      textHeight = resize(text.height, shortest, tallest);
+      movedY = edge.y < 0 ? text.height - textHeight : 0;
+    }
+
+    const angle = (text.angle * Math.PI) / 180;
+    const offset = textOffset(text.width, text.height, text.size);
+    textAnchor = {
+      x: text.x - offset.x + movedX * Math.cos(angle) - movedY * Math.sin(angle),
+      y: text.y - offset.y + movedX * Math.sin(angle) + movedY * Math.cos(angle),
+    };
+    wrapText();
+    layoutText();
+  }
+
   function startTextDrag(event) {
     if (locked || !textAnchor || textDrag || event.button !== 0) {
       return;
@@ -366,6 +509,7 @@
     textDrag = {
       pointerId: event.pointerId,
       rotating: event.currentTarget === textRotateHandle,
+      edge: textEdges.get(event.currentTarget),
       from: canvasPoint(event),
       text: layoutText(),
     };
@@ -375,8 +519,20 @@
     if (!textDrag || event.pointerId !== textDrag.pointerId) {
       return;
     }
-    const { rotating, from, text } = textDrag;
+    const { rotating, edge, from, text } = textDrag;
     const to = canvasPoint(event);
+    if (edge) {
+      // Stop at the sides of the canvas, so the other edge isn't pushed away.
+      const keepInside = (value, length) =>
+        Math.min(Math.max(value, TEXT_MARGIN), length - TEXT_MARGIN);
+      const x = keepInside(to.x, canvas.width) - from.x;
+      const y = keepInside(to.y, canvas.height) - from.y;
+      const angle = (text.angle * Math.PI) / 180;
+      const across = x * Math.cos(angle) + y * Math.sin(angle);
+      const down = y * Math.cos(angle) - x * Math.sin(angle);
+      resizeText(text, edge, across * edge.x + down * edge.y);
+      return;
+    }
     if (!rotating) {
       transformText(
         text.x + to.x - from.x,
@@ -415,8 +571,12 @@
       return;
     }
     event.preventDefault();
-    const { x, y, angle } = layoutText();
-    if (event.currentTarget === textRotateHandle) {
+    const text = layoutText();
+    const { x, y, angle } = text;
+    const edge = textEdges.get(event.currentTarget);
+    if (edge) {
+      resizeText(text, edge, (move[0] * edge.x + move[1] * edge.y) * 10);
+    } else if (event.currentTarget === textRotateHandle) {
       transformText(x, y, angle + (move[0] + move[1]) * 5);
     } else {
       transformText(x + move[0] * 10, y + move[1] * 10, angle);
@@ -424,6 +584,13 @@
   }
 
   function placeText(event) {
+    if (justPicked) {
+      justPicked = false;
+      if (textAnchor) {
+        textInput.focus();
+      }
+      return;
+    }
     if (locked || tool !== "text") {
       return;
     }
@@ -434,8 +601,11 @@
     }
     textAnchor = canvasPoint(event);
     textAngle = 0;
+    textWidth = null;
+    textHeight = null;
     textInput.value = "";
-    typedText = "";
+    wrappedText = "";
+    addedBreaks = [];
     textBox.hidden = false;
     textHandles.hidden = false;
     statusEle.textContent = "Click outside the text when you're done.";
@@ -448,7 +618,6 @@
     if (!event.isComposing) {
       wrapText();
     }
-    typedText = textInput.value;
     updateControls();
   }
 
@@ -555,6 +724,7 @@
     textButton.setAttribute("aria-pressed", tool === "text");
     bucketButton.setAttribute("aria-pressed", tool === "bucket");
     eraserButton.setAttribute("aria-pressed", tool === "eraser");
+    pickerButton.setAttribute("aria-pressed", tool === "picker");
 
     // Show the brush at the size it will actually appear on the canvas.
     const scale = canvas.getBoundingClientRect().width / canvas.width;
@@ -564,7 +734,8 @@
     sizeDot.style.backgroundColor = tool === "eraser" ? PAPER : color;
 
     // Text shows a letter instead, as big as there's room for.
-    const isText = tool === "text";
+    const isText =
+      tool === "text" || (tool === "picker" && toolBeforePicker === "text");
     sizeDot.classList.toggle("letter", isText);
     sizeDot.textContent = isText ? "A" : "";
     if (isText) {
@@ -574,14 +745,15 @@
       sizeDot.style.color = color;
       sizeDot.style.fontSize = `min(${textSize() * scale}px, 3.25rem)`;
     }
-    canvas.style.cursor = isText ? "text" : "";
+    canvas.style.cursor = tool === "text" ? "text" : "";
     layoutText();
 
-    // The bucket has no size, so it only shows its color.
-    const cursorSize = tool === "bucket" ? "12px" : dotSize;
+    // The bucket and picker have no size, so they only show the color.
+    const hasSize = tool !== "bucket" && tool !== "picker";
+    const cursorSize = hasSize ? dotSize : "12px";
     cursor.style.width = cursorSize;
     cursor.style.height = cursorSize;
-    cursor.style.backgroundColor = sizeDot.style.backgroundColor;
+    cursor.style.backgroundColor = tool === "eraser" ? PAPER : color;
 
     const busy = locked || stroke !== null;
     const blank = isBlank() && !isTyping();
@@ -651,7 +823,15 @@
   }
 
   function pickTool(newTool) {
-    if (newTool !== "text") {
+    if (newTool === "picker") {
+      if (tool === "picker") {
+        newTool = toolBeforePicker; // Pressed again, so put it away
+      } else {
+        toolBeforePicker = tool === "eraser" ? "brush" : tool;
+      }
+    }
+    // The picker can change the color of the text being typed.
+    if (newTool !== "text" && newTool !== "picker") {
       commitText();
     }
     tool = newTool;
@@ -666,10 +846,43 @@
     };
   }
 
-  function fillArea(event) {
+  function canvasPixel(event) {
     const point = canvasPoint(event);
-    const x = Math.min(Math.max(Math.floor(point.x), 0), canvas.width - 1);
-    const y = Math.min(Math.max(Math.floor(point.y), 0), canvas.height - 1);
+    return {
+      x: Math.min(Math.max(Math.floor(point.x), 0), canvas.width - 1),
+      y: Math.min(Math.max(Math.floor(point.y), 0), canvas.height - 1),
+    };
+  }
+
+  function pickFromCanvas(event) {
+    const { x, y } = canvasPixel(event);
+    const pixel = ctx.getImageData(x, y, 1, 1).data;
+    const channels = [...pixel.slice(0, 3)];
+    pickHex(
+      "#" + channels.map((c) => c.toString(16).padStart(2, "0")).join("")
+    );
+  }
+
+  function continuePicking(event) {
+    if (event.pointerId === pickerPointer) {
+      pickFromCanvas(event);
+    }
+  }
+
+  function endPicking(event) {
+    if (event.pointerId !== pickerPointer) {
+      return;
+    }
+    pickerPointer = null;
+    if (tool === "picker") {
+      justPicked = event.type === "pointerup";
+      pickTool("picker");
+      moveCursor(event);
+    }
+  }
+
+  function fillArea(event) {
+    const { x, y } = canvasPixel(event);
 
     // Nothing to do if it's already this color.
     const pixel = ctx.getImageData(x, y, 1, 1).data;
@@ -704,8 +917,17 @@
   }
 
   function startStroke(event) {
+    justPicked = false;
     // Text is placed on click instead, so phones open their keyboard.
     if (locked || stroke || event.button !== 0 || tool === "text") {
+      return;
+    }
+    if (tool === "picker") {
+      if (pickerPointer === null) {
+        canvas.setPointerCapture(event.pointerId);
+        pickerPointer = event.pointerId;
+        pickFromCanvas(event);
+      }
       return;
     }
     if (tool === "bucket") {
@@ -875,7 +1097,6 @@
   );
   sizeInput.addEventListener("input", () => {
     if (textAnchor) {
-      textInput.value = typedText;
       wrapText();
     }
     updateControls();
@@ -884,6 +1105,7 @@
   textButton.addEventListener("click", () => pickTool("text"));
   bucketButton.addEventListener("click", () => pickTool("bucket"));
   eraserButton.addEventListener("click", () => pickTool("eraser"));
+  pickerButton.addEventListener("click", () => pickTool("picker"));
   undoButton.addEventListener("click", undo);
   redoButton.addEventListener("click", redo);
   clearButton.addEventListener("click", clearDrawing);
@@ -899,10 +1121,17 @@
   canvas.addEventListener("pointermove", continueStroke);
   canvas.addEventListener("pointerup", endStroke);
   canvas.addEventListener("pointercancel", endStroke);
+  canvas.addEventListener("pointermove", continuePicking);
+  canvas.addEventListener("pointerup", endPicking);
+  canvas.addEventListener("pointercancel", endPicking);
   canvas.addEventListener("click", placeText);
   textInput.addEventListener("input", typeText);
   textInput.addEventListener("compositionend", typeText);
-  for (const handle of [textMoveHandle, textRotateHandle]) {
+  for (const handle of [
+    textMoveHandle,
+    textRotateHandle,
+    ...textEdges.keys(),
+  ]) {
     // Keeps the text focused, so phones don't close their keyboard.
     handle.addEventListener("mousedown", (event) => event.preventDefault());
     handle.addEventListener("pointerdown", startTextDrag);

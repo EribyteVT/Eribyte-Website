@@ -855,6 +855,62 @@ footer a:visited {
   opacity: 0.5;
 }
 
+/* Bigger than the bar inside, so it's easy to grab */
+.drawingTextEdge {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 1.25rem;
+  height: max(100%, 1.75rem);
+  padding: 0;
+  background: none;
+  border: none;
+  transform: translate(-50%, -50%);
+  cursor: var(--resize-cursor, ew-resize);
+  touch-action: none; /* Drag instead of scrolling on touch screens */
+}
+
+.drawingTextEdge.right {
+  left: calc(100% + 6px);
+}
+
+.drawingTextEdge.top,
+.drawingTextEdge.bottom {
+  top: -6px;
+  left: 50%;
+  width: max(100%, 1.75rem);
+  height: 1.25rem;
+  cursor: var(--resize-cursor-vertical, ns-resize);
+}
+
+.drawingTextEdge.bottom {
+  top: calc(100% + 6px);
+}
+
+.drawingTextEdge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: min(100%, 1.75rem);
+  margin: auto;
+  background-color: white;
+  border: 2px solid #2f7bff;
+  border-radius: 5px;
+}
+
+.drawingTextEdge.top::before,
+.drawingTextEdge.bottom::before {
+  width: min(100%, 1.75rem);
+  height: 10px;
+}
+
+.drawingTextEdge:hover::before,
+.drawingTextEdge:active::before {
+  background-color: #2f7bff;
+}
+
 .drawingTextHandles {
   position: absolute;
   display: flex;
@@ -1081,6 +1137,7 @@ span.drawingSwatch {
 }
 
 .drawingTextHandles button:focus-visible,
+.drawingTextEdge:focus-visible,
 .drawingPanel button:focus-visible,
 .drawingPanel input:focus-visible,
 .drawingWheel:focus-visible {
