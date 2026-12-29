@@ -1039,6 +1039,11 @@ span.drawingSwatch {
   cursor: pointer;
 }
 
+.drawingSlider input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .drawingSlider .drawingBrightness {
   appearance: none;
   box-sizing: border-box;
@@ -1082,6 +1087,22 @@ span.drawingSwatch {
   box-shadow: 0 0 0 1px black;
 }
 
+/* Show the shape of the brush */
+.drawingCursor[data-shape="pixel"],
+.drawingSizeDot[data-shape="pixel"],
+.drawingCursor[data-shape="diamond"],
+.drawingSizeDot[data-shape="diamond"] {
+  border-radius: 0;
+}
+
+.drawingCursor[data-shape="diamond"] {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.drawingSizeDot[data-shape="diamond"] {
+  transform: rotate(45deg);
+}
+
 .drawingSizeDot.letter {
   box-shadow: none;
   font-weight: bold;
@@ -1100,6 +1121,56 @@ span.drawingSwatch {
   font-family: inherit;
   font-size: 1.5rem;
   cursor: pointer;
+}
+
+/* The last used tool, joined to a button that opens the rest */
+.drawingTool {
+  position: relative;
+  display: flex;
+  flex: 1.5 1 6rem;
+}
+
+.drawingTool #drawingPen {
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.drawingTool .drawingToolMenuButton {
+  flex: 0 0 2.5rem;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.drawingToolMenu {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 3.75rem);
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background-color: #dddddd;
+  border: 4px solid var(--border-color);
+  border-radius: 25px;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.5);
+}
+
+/* Font Awesome's crayon isn't free, and its pencil looks just like the pen */
+.drawingCrayonIcon {
+  --crayon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M10 -2h4l1.5 5h-7zM7 4.5h10v3H7zM7 9h10v8H7zM7 18.5h10V25H7z'/%3E%3C/g%3E%3C/svg%3E");
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  -webkit-mask: var(--crayon) center / contain no-repeat;
+  mask: var(--crayon) center / contain no-repeat;
+}
+
+.drawingToolMenu[hidden] {
+  display: none;
 }
 
 .drawingName {
@@ -1138,6 +1209,7 @@ span.drawingSwatch {
 
 .drawingTextHandles button:focus-visible,
 .drawingTextEdge:focus-visible,
+.drawingToolMenu button:focus-visible,
 .drawingPanel button:focus-visible,
 .drawingPanel input:focus-visible,
 .drawingWheel:focus-visible {

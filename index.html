@@ -215,15 +215,57 @@
           </div>
 
           <div class="drawingActions">
-            <button
-              id="drawingPen"
-              type="button"
-              aria-label="Pen"
-              aria-pressed="true"
-              title="Pen"
-            >
-              <i class="fa-solid fa-pen" aria-hidden="true"></i>
-            </button>
+            <div id="drawingTool" class="drawingTool">
+              <button
+                id="drawingPen"
+                type="button"
+                aria-label="Pen"
+                aria-pressed="true"
+                title="Pen"
+              >
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <button
+                id="drawingToolMenuButton"
+                class="drawingToolMenuButton"
+                type="button"
+                aria-label="More drawing tools"
+                aria-expanded="false"
+                aria-controls="drawingToolMenu"
+                title="More drawing tools"
+              >
+                <i class="fa-solid fa-caret-down" aria-hidden="true"></i>
+              </button>
+              <div
+                id="drawingToolMenu"
+                class="drawingToolMenu"
+                role="group"
+                aria-label="Drawing tools"
+                hidden
+              >
+                <button type="button" value="pen" aria-label="Pen" title="Pen">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="airbrush" aria-label="Airbrush" title="Airbrush">
+                  <i class="fa-solid fa-spray-can" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="crayon" aria-label="Crayon" title="Crayon">
+                  <i class="drawingCrayonIcon" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="pixel" aria-label="Pixel" title="Pixel">
+                  <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="diamond" aria-label="Diamond" title="Diamond">
+                  <i class="fa-solid fa-diamond" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="bucket" aria-label="Bucket fill" title="Bucket fill">
+                  <i class="fa-solid fa-fill-drip" aria-hidden="true"></i>
+                </button>
+                <button type="button" value="eraser" aria-label="Eraser" title="Eraser">
+                  <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
             <button
               id="drawingTextButton"
               type="button"
@@ -232,24 +274,6 @@
               title="Text"
             >
               <i class="fa-solid fa-font" aria-hidden="true"></i>
-            </button>
-            <button
-              id="drawingBucket"
-              type="button"
-              aria-label="Bucket fill"
-              aria-pressed="false"
-              title="Bucket fill"
-            >
-              <i class="fa-solid fa-fill-drip" aria-hidden="true"></i>
-            </button>
-            <button
-              id="drawingEraser"
-              type="button"
-              aria-label="Eraser"
-              aria-pressed="false"
-              title="Eraser"
-            >
-              <i class="fa-solid fa-eraser" aria-hidden="true"></i>
             </button>
             <button
               id="drawingPicker"
@@ -318,6 +342,18 @@
                   min="0"
                   max="100"
                   value="100"
+                />
+              </label>
+              <label class="drawingSlider">
+                Opacity
+                <input
+                  id="drawingOpacity"
+                  type="range"
+                  min="5"
+                  max="100"
+                  step="5"
+                  value="100"
+                  autocomplete="off"
                 />
               </label>
               <label class="drawingSlider">

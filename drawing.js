@@ -20,6 +20,7 @@
   const wheelThumb = document.getElementById("drawingWheelThumb");
   const brightnessInput = document.getElementById("drawingBrightness");
   const recentEle = document.getElementById("drawingRecent");
+  const opacityInput = document.getElementById("drawingOpacity");
   const sizeInput = document.getElementById("drawingSize");
   const sizeDot = document.getElementById("drawingSizeDot");
   const textInput = document.getElementById("drawingText");
@@ -39,9 +40,11 @@
     [textBottomHandle, { x: 0, y: 1 }],
   ]);
   const penButton = document.getElementById("drawingPen");
+  const toolGroup = document.getElementById("drawingTool");
+  const toolMenuButton = document.getElementById("drawingToolMenuButton");
+  const toolMenu = document.getElementById("drawingToolMenu");
+  const toolMenuItems = [...toolMenu.querySelectorAll("button")];
   const textButton = document.getElementById("drawingTextButton");
-  const bucketButton = document.getElementById("drawingBucket");
-  const eraserButton = document.getElementById("drawingEraser");
   const pickerButton = document.getElementById("drawingPicker");
   const undoButton = document.getElementById("drawingUndo");
   const redoButton = document.getElementById("drawingRedo");
@@ -50,6 +53,11 @@
   const nameInput = document.getElementById("drawingName");
   const sendButton = document.getElementById("drawingSend");
   const statusEle = document.getElementById("drawingStatus");
+
+  // The stroke being painted, and the drawing from before it.
+  const layer = makeCanvas(canvas.width, canvas.height);
+  const beforeStroke = makeCanvas(canvas.width, canvas.height);
+  const grain = makeGrain();
 
   const CLEAR = "clear";
   let steps = [];
@@ -64,12 +72,15 @@
   let recentColors = loadRecentColors();
 
   let tool = "brush"; // "brush", "text", "bucket", "eraser" or "picker"
+  let brush = "pen"; // Or any of the stampers
+  let menuTool = "pen"; // The last one used from the menu, brush or not
   let toolBeforePicker = "brush"; // What to go back to once a color is picked
   let pickerPointer = null;
   let justPicked = false; // Until the click that comes after picking a color
   let locked = false; // While sending, or loading the draft
   let stroke = null;
   let strokePointer = null;
+  let paintStroke = null; // Paints the new points of the stroke
   let textAnchor = null; // Where the first line of the text being typed starts
   let textAngle = 0; // In degrees
   let textWidth = null; // Once resized, before that it fits what's typed
@@ -140,22 +151,214 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  function drawSegment(s, i) {
-    const to = s.points[i];
-    ctx.beginPath();
-    if (i === 0) {
-      ctx.fillStyle = s.color;
-      ctx.arc(to.x, to.y, s.size / 2, 0, Math.PI * 2);
-      ctx.fill();
-      return;
+  function makeCanvas(width, height) {
+    const element = document.createElement("canvas");
+    element.width = width;
+    element.height = height;
+    return element.getContext("2d", { willReadFrequently: true });
+  }
+
+  // The bumps on the paper that the crayon colors in, with gaps between them.
+  function makeGrain() {
+    const size = 128;
+    const grain = makeCanvas(size, size);
+    const image = grain.createImageData(size, size);
+    const noise = Array.from({ length: size * size }, Math.random);
+    const at = (x, y) => noise[((y + size) % size) * size + ((x + size) % size)];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const around = at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1);
+        const height = (at(x, y) * 4 + around) / 8;
+        image.data[(y * size + x) * 4 + 3] = height > 0.38 ? 255 : 0;
+      }
     }
-    const from = s.points[i - 1];
-    ctx.strokeStyle = s.color;
-    ctx.lineWidth = s.size;
-    ctx.lineCap = "round";
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
+    grain.putImageData(image, 0, 0);
+    return grain.canvas;
+  }
+
+  function withOpacity(hex, opacity) {
+    return (
+      hex +
+      Math.round(opacity * 255)
+        .toString(16)
+        .padStart(2, "0")
+    );
+  }
+
+  // Looks random, but is the same every time the drawing is redrawn.
+  function jitter(n) {
+    const value = Math.sin(n * 12.9898) * 43758.5453;
+    return value - Math.floor(value);
+  }
+
+  // How wide a brush paints. The airbrush fades out, so it needs more room.
+  function brushWidth(brush, size) {
+    return brush === "airbrush" ? size * 2 : size;
+  }
+
+  function airbrushStamper(s) {
+    const width = brushWidth(s.brush, s.size);
+    const radius = width / 2;
+    const spray = makeCanvas(width, width);
+    const gradient = spray.createRadialGradient(
+      radius,
+      radius,
+      0,
+      radius,
+      radius,
+      radius
+    );
+    gradient.addColorStop(0, withOpacity(s.color, 0.3));
+    gradient.addColorStop(0.5, withOpacity(s.color, 0.1));
+    gradient.addColorStop(1, withOpacity(s.color, 0));
+    spray.fillStyle = gradient;
+    spray.fillRect(0, 0, width, width);
+    return {
+      spacing: Math.max(width / 12, 1),
+      stamp: (x, y) => layer.drawImage(spray.canvas, x - radius, y - radius),
+    };
+  }
+
+  function crayonStamper(s) {
+    const wax = makeCanvas(grain.width, grain.height);
+    wax.drawImage(grain, 0, 0);
+    wax.globalCompositeOperation = "source-in";
+    wax.fillStyle = s.color;
+    wax.fillRect(0, 0, grain.width, grain.height);
+    const pattern = layer.createPattern(wax.canvas, "repeat");
+    // Strokes have their gaps in different places, so going over them again
+    // fills them in.
+    const { x: startX, y: startY } = s.points[0];
+    pattern.setTransform(
+      new DOMMatrix().translate(Math.round(startX * 7), Math.round(startY * 7))
+    );
+    return {
+      spacing: Math.max(s.size / 8, 1),
+      stamp: (x, y, n) => {
+        // Uneven, for rough edges.
+        const offset = (value) => (value - 0.5) * s.size * 0.15;
+        const radius = (s.size / 2) * (0.75 + jitter(n * 3) * 0.2);
+        layer.fillStyle = pattern;
+        layer.beginPath();
+        layer.arc(
+          x + offset(jitter(n * 3 + 1)),
+          y + offset(jitter(n * 3 + 2)),
+          radius,
+          0,
+          Math.PI * 2
+        );
+        layer.fill();
+      },
+    };
+  }
+
+  // The middle of the square a point is in, on a grid of squares this size.
+  function snapToGrid(value, size) {
+    return (Math.floor(value / size) + 0.5) * size;
+  }
+
+  function pixelStamper(s) {
+    layer.fillStyle = s.color;
+    return {
+      spacing: 1,
+      stamp: (x, y) =>
+        layer.fillRect(
+          snapToGrid(x, s.size) - s.size / 2,
+          snapToGrid(y, s.size) - s.size / 2,
+          s.size,
+          s.size
+        ),
+    };
+  }
+
+  function diamondStamper(s) {
+    const radius = s.size / 2;
+    layer.fillStyle = s.color;
+    return {
+      spacing: 1,
+      stamp: (x, y) => {
+        layer.beginPath();
+        layer.moveTo(x, y - radius);
+        layer.lineTo(x + radius, y);
+        layer.lineTo(x, y + radius);
+        layer.lineTo(x - radius, y);
+        layer.fill();
+      },
+    };
+  }
+
+  const stampers = {
+    airbrush: airbrushStamper,
+    crayon: crayonStamper,
+    pixel: pixelStamper,
+    diamond: diamondStamper,
+  };
+
+  // Strokes are painted on their own layer first, so see-through ones don't get
+  // darker where they overlap themselves. Returns a function that paints the
+  // points that were added since the last time.
+  function startPainting(s) {
+    layer.clearRect(0, 0, canvas.width, canvas.height);
+    let painted = 0;
+
+    if (s.brush === "pen") {
+      return () => {
+        for (; painted < s.points.length; painted++) {
+          const to = s.points[painted];
+          layer.beginPath();
+          if (painted === 0) {
+            layer.fillStyle = s.color;
+            layer.arc(to.x, to.y, s.size / 2, 0, Math.PI * 2);
+            layer.fill();
+            continue;
+          }
+          const from = s.points[painted - 1];
+          layer.strokeStyle = s.color;
+          layer.lineWidth = s.size;
+          layer.lineCap = "round";
+          layer.moveTo(from.x, from.y);
+          layer.lineTo(to.x, to.y);
+          layer.stroke();
+        }
+      };
+    }
+
+    // The other brushes are stamped at even distances along the stroke.
+    const { spacing, stamp } = stampers[s.brush](s);
+    let stamps = 0;
+    let next = 0; // How far away the next stamp is
+    return () => {
+      for (; painted < s.points.length; painted++) {
+        const to = s.points[painted];
+        if (painted === 0) {
+          stamp(to.x, to.y, stamps++);
+          next = spacing;
+          continue;
+        }
+        const from = s.points[painted - 1];
+        const length = Math.hypot(to.x - from.x, to.y - from.y);
+        for (; next <= length; next += spacing) {
+          const t = next / length;
+          stamp(
+            from.x + (to.x - from.x) * t,
+            from.y + (to.y - from.y) * t,
+            stamps++
+          );
+        }
+        next -= length;
+      }
+    };
+  }
+
+  function drawLayer(opacity) {
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(layer.canvas, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStroke(s) {
+    startPainting(s)();
+    drawLayer(s.opacity);
   }
 
   function findFillSpans(startX, startY) {
@@ -228,6 +431,10 @@
     }
   }
 
+  function pickedOpacity() {
+    return Number(opacityInput.value) / 100;
+  }
+
   // Text needs to be bigger than a brush to be readable.
   function textSize() {
     return Number(sizeInput.value) * 2 + 12;
@@ -247,6 +454,7 @@
       ctx.measureText("A");
     const baseline = (lineHeight - ascent - descent) / 2 + ascent;
     ctx.save();
+    ctx.globalAlpha = step.opacity;
     ctx.translate(step.x, step.y);
     ctx.rotate((step.angle * Math.PI) / 180);
     step.text.split("\n").forEach((line, i) => {
@@ -410,7 +618,8 @@
     const scale = rect.width / canvas.width;
     textInput.style.font = textFont(size);
     textInput.style.lineHeight = size * TEXT_LINE_HEIGHT + "px";
-    textInput.style.color = color;
+    textInput.style.color = withOpacity(color, pickedOpacity());
+    textInput.style.caretColor = color;
     textInput.style.width = width + 4 + "px"; // Room for the caret
     textInput.style.height = height + "px";
     textInput.style.transform = `scale(${scale})`;
@@ -628,7 +837,12 @@
     }
     if (isTyping()) {
       wrapText();
-      const step = { text: textInput.value, color, ...layoutText() };
+      const step = {
+        text: textInput.value,
+        color,
+        opacity: pickedOpacity(),
+        ...layoutText(),
+      };
       drawText(step);
       steps.push(step);
       undone = [];
@@ -655,7 +869,7 @@
       } else if (step.text) {
         drawText(step);
       } else {
-        step.points.forEach((_, i) => drawSegment(step, i));
+        drawStroke(step);
       }
     }
   }
@@ -720,18 +934,44 @@
       "--brightest",
       hsvToHex(hue, saturation, 1)
     );
-    penButton.setAttribute("aria-pressed", tool === "brush");
+    // The button next to the menu shows what was last picked from it.
+    const usingMenuTool = ["brush", "bucket", "eraser"].includes(tool);
+    if (usingMenuTool) {
+      menuTool = tool === "brush" ? brush : tool;
+    }
+    for (const item of toolMenuItems) {
+      const selected = item.value === menuTool;
+      item.setAttribute("aria-pressed", selected);
+      if (selected) {
+        penButton.title = item.title;
+        penButton.setAttribute("aria-label", item.title);
+        penButton.firstElementChild.className =
+          item.firstElementChild.className;
+      }
+    }
+    penButton.setAttribute("aria-pressed", usingMenuTool);
     textButton.setAttribute("aria-pressed", tool === "text");
-    bucketButton.setAttribute("aria-pressed", tool === "bucket");
-    eraserButton.setAttribute("aria-pressed", tool === "eraser");
     pickerButton.setAttribute("aria-pressed", tool === "picker");
 
     // Show the brush at the size it will actually appear on the canvas.
     const scale = canvas.getBoundingClientRect().width / canvas.width;
-    const dotSize = Math.max(sizeInput.value * scale, 1) + "px";
-    sizeDot.style.width = dotSize;
-    sizeDot.style.height = dotSize;
-    sizeDot.style.backgroundColor = tool === "eraser" ? PAPER : color;
+    const shape = tool === "brush" ? brush : "pen";
+    let width = brushWidth(shape, Number(sizeInput.value));
+    if (shape === "diamond") {
+      width /= Math.SQRT2; // It's a square turned on its corner
+    }
+    sizeDot.dataset.shape = shape;
+    cursor.dataset.shape = shape;
+    const dotSize = Math.max(width * scale, 1) + "px";
+    const hasOpacity = tool !== "eraser" && tool !== "bucket";
+    const shownColor =
+      tool === "eraser"
+        ? PAPER
+        : withOpacity(color, hasOpacity ? pickedOpacity() : 1);
+    opacityInput.disabled = !hasOpacity;
+    sizeDot.style.width = `min(${dotSize}, 3.25rem)`;
+    sizeDot.style.height = `min(${dotSize}, 3.25rem)`;
+    sizeDot.style.backgroundColor = shownColor;
 
     // Text shows a letter instead, as big as there's room for.
     const isText =
@@ -742,7 +982,7 @@
       sizeDot.style.width = "auto";
       sizeDot.style.height = "auto";
       sizeDot.style.backgroundColor = "transparent";
-      sizeDot.style.color = color;
+      sizeDot.style.color = shownColor;
       sizeDot.style.fontSize = `min(${textSize() * scale}px, 3.25rem)`;
     }
     canvas.style.cursor = tool === "text" ? "text" : "";
@@ -753,7 +993,7 @@
     const cursorSize = hasSize ? dotSize : "12px";
     cursor.style.width = cursorSize;
     cursor.style.height = cursorSize;
-    cursor.style.backgroundColor = tool === "eraser" ? PAPER : color;
+    cursor.style.backgroundColor = tool === "picker" ? color : shownColor;
 
     const busy = locked || stroke !== null;
     const blank = isBlank() && !isTyping();
@@ -838,6 +1078,24 @@
     updateControls();
   }
 
+  function pickMenuTool(value) {
+    if (value === "bucket" || value === "eraser") {
+      pickTool(value);
+    } else {
+      brush = value;
+      pickTool("brush");
+    }
+  }
+
+  function showToolMenu(show) {
+    // Don't leave the keyboard focus on something that's hidden.
+    if (!show && toolMenu.contains(document.activeElement)) {
+      toolMenuButton.focus();
+    }
+    toolMenu.hidden = !show;
+    toolMenuButton.setAttribute("aria-expanded", show);
+  }
+
   function canvasPoint(event) {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -903,15 +1161,22 @@
     updateControls();
   }
 
-  function addPoint(event) {
-    stroke.points.push(canvasPoint(event));
-    drawSegment(stroke, stroke.points.length - 1);
+  function addPoints(events) {
+    stroke.points.push(...events.map(canvasPoint));
+    paintStroke();
+    ctx.drawImage(beforeStroke.canvas, 0, 0);
+    drawLayer(stroke.opacity);
   }
 
   function moveCursor(event) {
     // Fingers can't hover, and would cover it anyway.
     cursor.hidden = event.pointerType === "touch" || tool === "text";
     const point = canvasPoint(event);
+    if (tool === "brush" && brush === "pixel") {
+      const size = Number(sizeInput.value);
+      point.x = snapToGrid(point.x, size);
+      point.y = snapToGrid(point.y, size);
+    }
     cursor.style.left = (point.x / canvas.width) * 100 + "%";
     cursor.style.top = (point.y / canvas.height) * 100 + "%";
   }
@@ -937,15 +1202,19 @@
     canvas.setPointerCapture(event.pointerId);
     strokePointer = event.pointerId;
     stroke = {
+      brush: tool === "eraser" ? "pen" : brush,
       color: tool === "eraser" ? PAPER : color,
+      opacity: tool === "eraser" ? 1 : pickedOpacity(),
       size: Number(sizeInput.value),
-      points: [],
+      points: [canvasPoint(event)],
     };
+    beforeStroke.drawImage(canvas, 0, 0);
+    paintStroke = startPainting(stroke);
     if (tool !== "eraser") {
       saveRecentColor(color);
     }
     statusEle.textContent = "";
-    addPoint(event);
+    addPoints([]);
     updateControls();
   }
 
@@ -954,7 +1223,7 @@
       return;
     }
     const events = event.getCoalescedEvents?.() ?? [];
-    (events.length > 0 ? events : [event]).forEach(addPoint);
+    addPoints(events.length > 0 ? events : [event]);
   }
 
   function endStroke(event) {
@@ -1101,10 +1370,34 @@
     }
     updateControls();
   });
-  penButton.addEventListener("click", () => pickTool("brush"));
+  opacityInput.addEventListener("input", updateControls);
+  penButton.addEventListener("click", () => {
+    showToolMenu(false);
+    pickMenuTool(menuTool);
+  });
+  toolMenuButton.addEventListener("click", () => showToolMenu(toolMenu.hidden));
+  for (const item of toolMenuItems) {
+    item.addEventListener("click", () => {
+      showToolMenu(false);
+      pickMenuTool(item.value);
+    });
+  }
+  toolGroup.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      showToolMenu(false);
+    }
+  });
+  toolGroup.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !toolGroup.contains(event.relatedTarget)) {
+      showToolMenu(false);
+    }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!toolGroup.contains(event.target)) {
+      showToolMenu(false);
+    }
+  });
   textButton.addEventListener("click", () => pickTool("text"));
-  bucketButton.addEventListener("click", () => pickTool("bucket"));
-  eraserButton.addEventListener("click", () => pickTool("eraser"));
   pickerButton.addEventListener("click", () => pickTool("picker"));
   undoButton.addEventListener("click", undo);
   redoButton.addEventListener("click", redo);
