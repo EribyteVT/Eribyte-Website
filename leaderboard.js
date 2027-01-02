@@ -53,9 +53,12 @@ function fitRows() {
   rows.forEach((row, i) => {
     row.hidden = !hasSideColumn.matches && i >= DEFAULT_ROWS;
   });
-  // The column is as tall as the screen, and only grows if the rows don't fit.
+  // The column fills the screen under the banner, and only grows if the rows don't fit.
   if (hasSideColumn.matches) {
-    while (rows.length > 1 && sideColumn.offsetHeight > window.innerHeight) {
+    const banner = document.querySelector(".censusBanner");
+    const available = window.innerHeight - (banner ? banner.offsetHeight : 0);
+    // Heights are rounded, so allow a pixel of difference.
+    while (rows.length > 1 && sideColumn.offsetHeight > available + 1) {
       rows.pop().hidden = true;
     }
   }
